@@ -1,0 +1,8 @@
+import { SetMetadata } from '@nestjs/common';
+import type { Role } from '../../../generated/prisma/client.js';
+
+export const ROLES_KEY = 'auth:roles';
+
+/** Restricts a route or controller to users with one of the given roles. */
+export const Roles = (...roles: [Role, ...Role[]]) =>
+  SetMetadata(ROLES_KEY, roles);

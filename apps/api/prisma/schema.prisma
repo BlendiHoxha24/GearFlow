@@ -1,0 +1,217 @@
+// GearFlow database schema (PostgreSQL)
+// Docs: https://www.prisma.io/docs/orm/prisma-schema
+//
+// Conventions
+// - Primary keys are time-ordered UUIDv7 values stored as native `uuid`.
+// - Tables and columns are snake_case in PostgreSQL, camelCase in TypeScript.
+// - Money is stored as DECIMAL(12, 2) with an ISO 4217 currency code (default EUR).
+// - Timestamps are `timestamptz` with millisecond precision.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── Enums ──────────────────────────────────────────────────────────────────
+
+enum Role {
+  CUSTOMER
+  ADMIN
+
+  @@map("role")
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("product_status")
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+
+  @@map("booking_status")
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  /// Abandoned by the customer or invalidated before capture (no money moved).
+  CANCELLED
+  REFUNDED
+
+  @@map("payment_status")
+}
+
+enum PaymentProvider {
+  PAYPAL
+
+  @@map("payment_provider")
+}
+
+// ─── Users ──────────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  /// Stored lower-cased; unique across all users.
+  email        String   @unique @db.VarChar(320)
+  /// Password hash (never the plain password). Null until authentication is implemented
+  /// or for accounts that do not use password sign-in.
+  passwordHash String?  @map("password_hash") @db.VarChar(255)
+  firstName    String   @map("first_name") @db.VarChar(100)
+  lastName     String   @map("last_name") @db.VarChar(100)
+  phone        String?  @db.VarChar(32)
+  role         Role     @default(CUSTOMER)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  bookings Booking[]
+
+  @@index([role])
+  @@map("users")
+}
+
+// ─── Catalogue ──────────────────────────────────────────────────────────────
+
+model Category {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  name        String   @db.VarChar(120)
+  slug        String   @unique @db.VarChar(140)
+  description String?  @db.Text
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  products Product[]
+
+  @@index([sortOrder])
+  @@map("categories")
+}
+
+model Product {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  categoryId    String        @map("category_id") @db.Uuid
+  name          String        @db.VarChar(200)
+  slug          String        @unique @db.VarChar(220)
+  /// Stock-keeping unit; optional but unique when set.
+  sku           String?       @unique @db.VarChar(64)
+  /// Manufacturer, e.g. "Canon".
+  brand         String?       @db.VarChar(120)
+  /// Manufacturer model name, e.g. "EOS R5".
+  model         String?       @db.VarChar(120)
+  description   String?       @db.Text
+  /// Rental price per day.
+  dailyRate     Decimal       @map("daily_rate") @db.Decimal(12, 2)
+  /// Refundable security deposit per booked unit.
+  depositAmount Decimal       @default(0) @map("deposit_amount") @db.Decimal(12, 2)
+  currency      String        @default("EUR") @db.Char(3)
+  /// Number of identical units available to rent.
+  quantity      Int           @default(1)
+  status        ProductStatus @default(ACTIVE)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  images   ProductImage[]
+  bookings Booking[]
+
+  @@index([categoryId, status])
+  @@index([status, createdAt])
+  @@index([status, dailyRate])
+  @@index([brand])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  url       String   @db.VarChar(2048)
+  altText   String?  @map("alt_text") @db.VarChar(255)
+  /// Display order; the lowest value is the primary image.
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([productId, sortOrder])
+  @@map("product_images")
+}
+
+// ─── Bookings & payments ────────────────────────────────────────────────────
+
+model Booking {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  userId        String        @map("user_id") @db.Uuid
+  productId     String        @map("product_id") @db.Uuid
+  /// First rental day (inclusive).
+  startDate     DateTime      @map("start_date") @db.Date
+  /// Last rental day (inclusive).
+  endDate       DateTime      @map("end_date") @db.Date
+  quantity      Int           @default(1)
+  status        BookingStatus @default(PENDING)
+  /// Price per unit per day at the time of booking (snapshot of Product.dailyRate).
+  dailyRate     Decimal       @map("daily_rate") @db.Decimal(12, 2)
+  /// Total rental price for the booking, excluding deposit.
+  totalAmount   Decimal       @map("total_amount") @db.Decimal(12, 2)
+  /// Total refundable deposit for the booking.
+  depositAmount Decimal       @default(0) @map("deposit_amount") @db.Decimal(12, 2)
+  currency      String        @default("EUR") @db.Char(3)
+  notes         String?       @db.Text
+  confirmedAt   DateTime?     @map("confirmed_at") @db.Timestamptz(3)
+  cancelledAt   DateTime?     @map("cancelled_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  product  Product   @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  payments Payment[]
+
+  @@index([userId, createdAt])
+  /// Supports availability lookups for a product over a date range.
+  @@index([productId, startDate, endDate])
+  @@index([status, startDate])
+  /// Dashboard: bookings created in a date range, newest first.
+  @@index([createdAt])
+  @@map("bookings")
+}
+
+model Payment {
+  id                String          @id @default(uuid(7)) @db.Uuid
+  bookingId         String          @map("booking_id") @db.Uuid
+  provider          PaymentProvider @default(PAYPAL)
+  /// Provider order identifier (PayPal order ID). Unique per provider.
+  providerOrderId   String?         @map("provider_order_id") @db.VarChar(255)
+  /// Provider capture identifier (PayPal capture ID), set once funds are captured.
+  providerCaptureId String?         @map("provider_capture_id") @db.VarChar(255)
+  status            PaymentStatus   @default(PENDING)
+  amount            Decimal         @db.Decimal(12, 2)
+  currency          String          @default("EUR") @db.Char(3)
+  failureReason     String?         @map("failure_reason") @db.Text
+  paidAt            DateTime?       @map("paid_at") @db.Timestamptz(3)
+  refundedAt        DateTime?       @map("refunded_at") @db.Timestamptz(3)
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([provider, providerOrderId])
+  @@unique([provider, providerCaptureId])
+  @@index([bookingId, status])
+  @@index([status, createdAt])
+  /// Dashboard: completed payments by payment date (revenue).
+  @@index([status, paidAt])
+  @@map("payments")
+}
