@@ -1,0 +1,37 @@
+{
+  "name": "gearflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GearFlow — equipment rental management platform",
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c green,cyan \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "npm run start:dev -w @gearflow/api",
+    "dev:web": "npm run dev -w @gearflow/web",
+    "build": "npm run build -w @gearflow/api && npm run build -w @gearflow/web",
+    "start": "concurrently -k -n api,web -c green,cyan \"npm run start:prod -w @gearflow/api\" \"npm run preview -w @gearflow/web\"",
+    "lint": "npm run lint --workspaces",
+    "test": "npm run test --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "db:generate": "npm run prisma:generate -w @gearflow/api",
+    "db:validate": "npm run prisma:validate -w @gearflow/api",
+    "db:format": "npm run prisma:format -w @gearflow/api",
+    "db:migrate": "npm run prisma:migrate -w @gearflow/api --",
+    "db:migrate:create": "npm run prisma:migrate:create -w @gearflow/api --",
+    "db:migrate:deploy": "npm run prisma:migrate:deploy -w @gearflow/api",
+    "db:migrate:status": "npm run prisma:migrate:status -w @gearflow/api",
+    "db:migrate:reset": "npm run prisma:migrate:reset -w @gearflow/api",
+    "db:studio": "npm run prisma:studio -w @gearflow/api"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "vitest": "^4.1.12",
+    "react-is": "^19.3.1"
+  }
+}
