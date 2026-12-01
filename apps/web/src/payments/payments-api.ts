@@ -1,0 +1,34 @@
+import type { Paginated } from '../catalog/types'
+import { apiRequest, toQueryString } from '../lib/api'
+import type { CreateOrderResult, Payment, PaymentsConfig, PaymentStatus } from './types'
+
+export function getPaymentsConfig(signal?: AbortSignal) {
+  return apiRequest<PaymentsConfig>('/payments/config', { signal })
+}
+
+/** Only the booking ID is sent; the server determines the amount. */
+export function createPayPalOrder(bookingId: string) {
+  return apiRequest<CreateOrderResult>('/payments/paypal/create-order', {
+    method: 'POST',
+    body: { bookingId },
+  })
+}
+
+export function capturePayPalOrder(orderId: string) {
+  return apiRequest<Payment>('/payments/paypal/capture-order', { method: 'POST', body: { orderId } })
+}
+
+export function cancelPayPalOrder(orderId: string) {
+  return apiRequest<Payment>('/payments/paypal/cancel-order', { method: 'POST', body: { orderId } })
+}
+
+export function getPayment(paymentId: string, signal?: AbortSignal) {
+  return apiRequest<Payment>(`/payments/${encodeURIComponent(paymentId)}`, { signal })
+}
+
+export function listPayments(
+  query: { status?: PaymentStatus; bookingId?: string; page?: number; pageSize?: number },
+  signal?: AbortSignal,
+) {
+  return apiRequest<Paginated<Payment>>(`/payments${toQueryString({ ...query })}`, { signal })
+}

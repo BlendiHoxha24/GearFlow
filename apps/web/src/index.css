@@ -1,0 +1,55 @@
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system,
+    'Segoe UI', Roboto, sans-serif;
+
+  /* Dark navy — primary surfaces & text */
+  --color-navy-50: #f1f4f8;
+  --color-navy-100: #dde4ee;
+  --color-navy-200: #b8c5d8;
+  --color-navy-300: #8a9db9;
+  --color-navy-400: #5d7395;
+  --color-navy-500: #3f5677;
+  --color-navy-600: #2c405e;
+  --color-navy-700: #1f3049;
+  --color-navy-800: #142338;
+  --color-navy-900: #0b1a2c;
+  --color-navy-950: #06101d;
+
+  /* Forest green — brand accent */
+  --color-forest-50: #eef7f1;
+  --color-forest-100: #d5ecdd;
+  --color-forest-200: #acd8bd;
+  --color-forest-300: #7cbf98;
+  --color-forest-400: #4ea67a;
+  --color-forest-500: #2f8a5f;
+  --color-forest-600: #226e4b;
+  --color-forest-700: #1c583d;
+  --color-forest-800: #184632;
+  --color-forest-900: #133a2a;
+
+  /* Soft neutrals — backgrounds */
+  --color-sand-50: #faf9f6;
+  --color-sand-100: #f4f2ec;
+  --color-sand-200: #e9e5db;
+  --color-sand-300: #d8d2c4;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-sand-50 font-sans text-navy-900;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  ::selection {
+    @apply bg-forest-200 text-navy-900;
+  }
+}
