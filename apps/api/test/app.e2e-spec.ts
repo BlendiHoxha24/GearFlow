@@ -1,6 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { randomBytes } from 'node:crypto';
 import request from 'supertest';
 import { AppModule } from './../src/app.module.js';
 import { setupApp } from './../src/setup-app.js';
@@ -13,11 +12,7 @@ describe('GearFlow API (e2e)', () => {
   let app: NestExpressApplication;
 
   beforeAll(async () => {
-    process.env.DATABASE_URL ??=
-      'postgresql://USER:PASSWORD@localhost:5432/DATABASE?schema=public';
-    // Random per-run secret: tests never depend on a real or hard-coded secret.
-    process.env.JWT_SECRET ??= randomBytes(48).toString('base64url');
-
+    // Environment comes from test/setup-env.ts (placeholder DB, random secret, no PayPal).
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
@@ -30,7 +25,7 @@ describe('GearFlow API (e2e)', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it('GET /api/v1/health is public and returns a health report', async () => {
