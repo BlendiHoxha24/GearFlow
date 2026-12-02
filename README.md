@@ -156,13 +156,15 @@ node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 
 Paste the output into `apps/api/.env` as `JWT_SECRET=…`.
 
-### 4. Configure the database and run the first migration
+### 4. Configure the database and apply the migrations
 
 Follow [Database and migrations](#database-and-migrations), then:
 
 ```powershell
-npm run db:migrate -- --name init
+npm run db:migrate:deploy
 ```
+
+For a full first run against PostgreSQL and the PayPal Sandbox, follow the checklist in [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
 
 ### 5. Start the apps
 
@@ -224,9 +226,9 @@ Open **SQL Shell (psql)** from the Start menu, sign in as `postgres`, and run th
 ```sql
 CREATE USER gearflow_app WITH PASSWORD 'choose-a-strong-password';
 CREATE DATABASE gearflow OWNER gearflow_app;
--- Prisma Migrate creates a temporary "shadow" database during development:
-ALTER USER gearflow_app CREATEDB;
 ```
+
+Only if you'll change `schema.prisma` later: `npm run db:migrate` creates a temporary "shadow" database, so also run `ALTER USER gearflow_app CREATEDB;`.
 
 Then set `DATABASE_URL` in `apps/api/.env`:
 
@@ -238,17 +240,16 @@ DATABASE_URL=postgresql://gearflow_app:choose-a-strong-password@localhost:5432/g
 
 | Command | When |
 | --- | --- |
-| `npm run db:migrate -- --name init` | First setup: creates and applies the initial migration |
-| `npm run db:migrate -- --name <change>` | After editing `schema.prisma` in development |
-| `npm run db:migrate:deploy` | Apply committed migrations in production or CI (no shadow database needed) |
+| `npm run db:migrate:deploy` | First setup, production and CI: applies the committed migrations (no shadow database needed) |
 | `npm run db:migrate:status` | Show which migrations are applied |
+| `npm run db:migrate -- --name <change>` | After editing `schema.prisma` in development: creates a new migration and applies it |
 | `npm run db:studio` | Browse and edit data in Prisma Studio |
 
-No migration is committed yet because the schema has never been applied to a database. Run the first command once, then commit `apps/api/prisma/migrations/`.
+The initial migration is committed in `apps/api/prisma/migrations/`. It was checked with `prisma migrate deploy` and a drift check (`prisma migrate diff`) against PGlite, which is real PostgreSQL compiled to WebAssembly, not a native PostgreSQL server.
 
 ### Data model
 
-`User` · `Category` · `Product` · `ProductImage` · `Booking` · `Payment`, with enums `Role`, `ProductStatus`, `BookingStatus`, `PaymentStatus` and `PaymentProvider`.
+`User` · `Category` · `Product` · `ProductImage` · `Booking` · `Payment` · `RevokedToken` (session IDs revoked by logout), with enums `Role`, `ProductStatus`, `BookingStatus`, `PaymentStatus` and `PaymentProvider`.
 
 - **Keys and naming:** UUIDv7 primary keys, snake_case tables and columns.
 - **Types:** `timestamptz` timestamps and `DECIMAL(12,2)` money with an EUR default.
@@ -304,7 +305,7 @@ Base URL: `http://localhost:3000/api/v1`.
 | --- | --- | --- | --- |
 | POST | `/auth/register` | Public | `{ email, password, firstName, lastName, phone? }` → `201 { user }` (always a customer) |
 | POST | `/auth/login` | Public | `{ email, password }` → `200 { user }` |
-| POST | `/auth/logout` | Public | Clears the session cookie → `204` |
+| POST | `/auth/logout` | Public | Revokes the session token on the server and clears the cookie → `204` |
 | GET | `/auth/me` | Signed in | Current user |
 
 ### Catalogue
@@ -382,14 +383,15 @@ Run from the repository root:
 
 | Suite | Tests | Covers |
 | --- | --- | --- |
-| API unit (Vitest) | 249 | Services, guards, DTO validation, booking calculations, availability, status transitions, PayPal client and payment flows, dashboard queries, env validation |
+| API unit (Vitest) | 258 | Services, guards, session revocation, DTO validation, booking calculations, availability, status transitions, PayPal client and payment flows, dashboard queries, env validation |
 | API end-to-end (Supertest) | 36 | Routing, authentication on every protected route, validation, cookies, CORS, security headers, upload path safety |
 | Web (Vitest + Testing Library) | 129 | Forms and validation, route guards, catalogue filters, booking form, PayPal button flow, payment pages, admin pages, dashboard, error page |
 
 What the tests do and don't prove:
 - **Doubles:** unit tests replace the database and PayPal with test doubles. They check logic and the exact queries and requests sent, not a live database or PayPal.
 - **End-to-end:** the e2e tests run the real Nest application over HTTP without a database.
-- **Untested here:** the complete flow against PostgreSQL and the PayPal Sandbox needs your own setup and hasn't been run in this environment.
+- **Database integration (one-off run, not part of the suites):** the built API was driven over HTTP against a migrated **PGlite** database (real PostgreSQL compiled to WebAssembly) and passed 47 of 47 checks. They covered auth and roles, catalogue and image upload, bookings and availability, status rules, the dashboard's SQL and logout revocation. PGlite serializes connections, so concurrent booking locks weren't exercised.
+- **Not yet verified:** a native PostgreSQL server, the web UI against real data, and every PayPal Sandbox step. See [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
 
 ## Security
 
@@ -397,6 +399,7 @@ What the tests do and don't prove:
 - **Sessions:**
   - JWT (HS256) in an HTTP-only, `SameSite=Lax` cookie scoped to `/api`, `Secure` in production.
   - The user is reloaded on every request, so role changes and deleted accounts take effect immediately.
+  - Logout revokes the session on the server: every token has a unique ID (`jti`), which is stored until the token would expire. A copied token stops working after logout, while other devices stay signed in.
 - **Authorization:**
   - Routes are protected by default.
   - Admin endpoints use `@Roles(ADMIN)`.
@@ -409,14 +412,18 @@ What the tests do and don't prove:
 
 ## Limitations
 
-- **Not deployed.** No hosting, CI pipeline or HTTPS setup is included. Production use needs a reverse proxy with TLS (`COOKIE_SECURE=true`, `TRUST_PROXY=1`) and `npm run db:migrate:deploy`.
-- **Untested against live services here:** the full flow against PostgreSQL and the PayPal Sandbox requires your own setup.
+- **Not deployed.** No hosting, CI pipeline or HTTPS setup is included. Blockers and free hosting options are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **Not verified against a native PostgreSQL server or the PayPal Sandbox yet.** Follow [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
 - **Payments:**
   - PayPal **Sandbox only**, EUR only.
   - Online payment covers the rental total; deposits aren't collected online.
   - **No refund flow:** refunds are issued manually in the PayPal dashboard.
   - No PayPal webhooks: captures held by PayPal are re-checked when the payment is viewed.
-- **Sessions are stateless:** logout clears the cookie, but a copied token stays valid until it expires (24 h by default).
+- **No "sign out everywhere":** logout revokes the current session only. There's no list of active sessions, and a password change doesn't end other sessions (there's no password change yet).
+- **Dependency advisory:** `npm audit` reports 3 high-severity advisories (GHSA-7589-6fvf-x4pw, `effect` ≤ 3.22.0) through the Prisma CLI.
+  - **Exposure:** they affect the development tooling only. `effect` isn't in the API's runtime dependency tree and only processes your own `prisma.config.ts`.
+  - **No clean fix:** npm offers no fix other than downgrading to Prisma 6, and an `overrides` pin can't be applied reliably in this workspace layout.
+  - **Action:** update Prisma when a release ships a patched `effect`.
 - **No email:** no email verification, password reset or notifications.
 - **Single instance:**
   - Images are stored on the local disk, and rate limits are kept in memory.
