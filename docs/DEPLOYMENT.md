@@ -58,6 +58,7 @@ Rate limits and uploaded files live in one process or disk. Run **one** API inst
 ### Not blockers, but worth knowing
 
 - **Payments are Sandbox only, by design.** Live payments require a deliberate code change to the allowed PayPal hosts.
+- **Test payments are off in production.** The simulated "TEST PAYMENT – NO REAL MONEY" option only exists when `NODE_ENV=development`. Setting `NODE_ENV=production` (blocker 3) disables it, and no variable can turn it back on.
 - **No email:** there's no password reset or verification, which is acceptable for a demo.
 - **Cold starts:** free API hosts usually sleep when idle, so the first request after a pause can take tens of seconds. The web app shows its normal loading and error states meanwhile.
 

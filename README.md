@@ -247,7 +247,7 @@ DATABASE_URL=postgresql://gearflow_app:choose-a-strong-password@localhost:5432/g
 | `npm run db:migrate -- --name <change>` | After editing `schema.prisma` in development: creates a new migration and applies it |
 | `npm run db:studio` | Browse and edit data in Prisma Studio |
 
-The initial migration is committed in `apps/api/prisma/migrations/`. It was checked with `prisma migrate deploy` and a drift check (`prisma migrate diff`) against PGlite, which is real PostgreSQL compiled to WebAssembly, not a native PostgreSQL server.
+Migrations are committed in `apps/api/prisma/migrations/`: the initial schema, and an additive one that adds the `DEMO` payment provider for [test payments](#test-payments-development-only). The initial migration was checked with `prisma migrate deploy` and a drift check (`prisma migrate diff`) against PGlite, which is real PostgreSQL compiled to WebAssembly, not a native PostgreSQL server. Both migrations have since been applied with `prisma migrate deploy` to a local native PostgreSQL 17 server.
 
 ### Data model
 
@@ -342,6 +342,25 @@ GearFlow only talks to the **PayPal Sandbox**. No real money is involved, and th
 
 Without credentials the app still runs, and booking pages explain that online payment is unavailable.
 
+### Test payments (development only)
+
+When the API runs with `NODE_ENV=development`, booking pages also offer a **"TEST PAYMENT – NO REAL MONEY"** option. It simulates a successful payment without PayPal, so you can try the full booking flow without any credentials.
+
+- **Same rules as a real payment:**
+  - Only the booking's owner can pay.
+  - The booking must still be payable: not cancelled, not started, not already paid.
+  - The amount comes from the database.
+  - A paid pending booking is confirmed automatically, through the same code path as a PayPal capture.
+- **Never contacts PayPal.** The payment is stored with provider `DEMO` and no PayPal IDs.
+- **Clearly labelled:** the booking page, receipt, success page, payment history, admin booking lists and dashboard all mark it "TEST PAYMENT – NO REAL MONEY".
+- **Not revenue:** dashboard revenue excludes test payments and shows them separately.
+- **Disabled everywhere else:**
+  - The API enables test payments only when `NODE_ENV` is explicitly `development`. Production, `test` and an unset `NODE_ENV` all disable them.
+  - No variable or request can turn them on.
+  - When disabled, the endpoint answers 404 and the option isn't shown.
+
+Test payments need the `DEMO` payment provider from the second migration, so run `npm run db:migrate:deploy` after updating.
+
 ## Demo accounts
 
 There are no built-in admin accounts. The [demo data](#demo-data) adds customers, who can only sign in if you set `SEED_DEMO_PASSWORD`. Create your own accounts:
@@ -399,10 +418,11 @@ Base URL: `http://localhost:3000/api/v1`.
 
 | Method | Path | Access | Description |
 | --- | --- | --- | --- |
-| GET | `/payments/config` | Public | `{ enabled, clientId, currency, environment: "sandbox" }` (public client ID only) |
+| GET | `/payments/config` | Public | `{ enabled, clientId, currency, environment: "sandbox", demoPayments }` (public client ID only) |
 | POST | `/payments/paypal/create-order` | Booking owner | `{ bookingId }` → `{ paymentId, orderId, amount, currency }` |
 | POST | `/payments/paypal/capture-order` | Booking owner | `{ orderId }` → payment |
 | POST | `/payments/paypal/cancel-order` | Booking owner | `{ orderId }` (customer closed the PayPal window) |
+| POST | `/payments/demo/complete` | Booking owner | `{ bookingId }` → payment. [Test payment](#test-payments-development-only), development only (404 otherwise) |
 | GET | `/payments` | Signed in | Own payments (admins: all) |
 | GET | `/payments/:id` | Owner or admin | Payment receipt |
 
@@ -447,15 +467,19 @@ Run from the repository root:
 
 | Suite | Tests | Covers |
 | --- | --- | --- |
-| API unit (Vitest) | 269 | Services, guards, session revocation, DTO validation, booking calculations, availability, status transitions, PayPal client and payment flows, dashboard queries, env validation, demo booking planner |
-| API end-to-end (Supertest) | 36 | Routing, authentication on every protected route, validation, cookies, CORS, security headers, upload path safety |
-| Web (Vitest + Testing Library) | 129 | Forms and validation, route guards, catalogue filters, booking form, PayPal button flow, payment pages, admin pages, dashboard, error page |
+| API unit (Vitest) | 289 | Services, guards, session revocation, DTO validation, booking calculations, availability, status transitions, PayPal client and payment flows, test payments and their production lock, dashboard queries, env validation, demo booking planner |
+| API end-to-end (Supertest) | 38 | Routing, authentication on every protected route, validation, cookies, CORS, security headers, upload path safety |
+| Web (Vitest + Testing Library) | 140 | Forms and validation, route guards, catalogue filters, booking form, PayPal button flow, test payment option and labels, payment pages, admin pages, dashboard, error page |
 
 What the tests do and don't prove:
 - **Doubles:** unit tests replace the database and PayPal with test doubles. They check logic and the exact queries and requests sent, not a live database or PayPal.
 - **End-to-end:** the e2e tests run the real Nest application over HTTP without a database.
 - **Database integration (one-off run, not part of the suites):** the built API was driven over HTTP against a migrated **PGlite** database (real PostgreSQL compiled to WebAssembly) and passed 47 of 47 checks. They covered auth and roles, catalogue and image upload, bookings and availability, status rules, the dashboard's SQL and logout revocation. PGlite serializes connections, so concurrent booking locks weren't exercised.
 - **Demo data:** `db:seed` and `db:seed:reset` were run against a local native PostgreSQL 17 server, including a second seed run that added nothing. A separate PGlite run checked that a reset keeps non-demo users, products, bookings and edited categories.
+- **Test payments (one-off run, not part of the suites):** the built API was driven over HTTP against a migrated PGlite database and passed 26 of 26 checks:
+  - **Development:** the payment and the booking confirmation were stored correctly, and repeat, foreign and anonymous payments were refused.
+  - **Dashboard:** revenue excluded the test payment.
+  - **Other environments:** production (including override attempts), `test` and an unset `NODE_ENV` refused test payments and wrote nothing.
 - **Not yet verified:** the full app on a native PostgreSQL server, the web UI against real data, and every PayPal Sandbox step. See [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
 
 ## Security
@@ -480,7 +504,7 @@ What the tests do and don't prove:
 - **Not deployed.** No hosting, CI pipeline or HTTPS setup is included. Blockers and free hosting options are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 - **Not verified against a native PostgreSQL server or the PayPal Sandbox yet.** Follow [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
 - **Payments:**
-  - PayPal **Sandbox only**, EUR only.
+  - PayPal **Sandbox only**, EUR only. Development also offers simulated [test payments](#test-payments-development-only).
   - Online payment covers the rental total; deposits aren't collected online.
   - **No refund flow:** refunds are issued manually in the PayPal dashboard.
   - No PayPal webhooks: captures held by PayPal are re-checked when the payment is viewed.
