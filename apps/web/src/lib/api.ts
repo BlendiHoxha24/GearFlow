@@ -72,15 +72,34 @@ export function assetUrl(path: string): string {
  * Sends a request to the GearFlow API. Cookies are always included so the
  * HTTP-only session cookie travels with every request.
  */
+/**
+ * Statuses a proxy returns while the API is starting (free hosting puts it to
+ * sleep when idle). Safe GET requests are retried a few times instead of failing,
+ * but only when the response did not come from the API itself.
+ */
+const RETRYABLE_STATUSES = new Set([502, 503, 504])
+export const RETRY_DELAYS_MS = [2_000, 4_000, 8_000]
+
+const wait = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms)
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timer)
+      reject(new DOMException('Aborted', 'AbortError'))
+    })
+  })
+
 export async function apiRequest<T>(
   path: string,
   options: { method?: string; body?: JsonBody | FormData; signal?: AbortSignal } = {},
+  attempt = 0,
 ): Promise<T> {
   const isForm = options.body instanceof FormData
+  const method = options.method ?? 'GET'
   let res: Response
   try {
     res = await fetch(`${API_BASE_URL}${path}`, {
-      method: options.method ?? 'GET',
+      method,
       credentials: 'include',
       headers: {
         Accept: 'application/json',
@@ -98,9 +117,17 @@ export async function apiRequest<T>(
     )
   }
 
+  const isJson = res.headers.get('content-type')?.includes('application/json')
+
+  // A non-JSON 502/503/504 comes from a proxy, not from the API: the API is probably
+  // starting up. JSON errors are real answers from the API and are never retried.
+  if (method === 'GET' && !isJson && RETRYABLE_STATUSES.has(res.status) && attempt < RETRY_DELAYS_MS.length) {
+    await wait(RETRY_DELAYS_MS[attempt], options.signal)
+    return apiRequest<T>(path, options, attempt + 1)
+  }
+
   if (res.status === 204) return undefined as T
 
-  const isJson = res.headers.get('content-type')?.includes('application/json')
   const data: unknown = isJson ? await res.json().catch(() => null) : null
 
   if (!res.ok) {

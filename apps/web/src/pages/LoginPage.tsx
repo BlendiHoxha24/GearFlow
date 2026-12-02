@@ -9,6 +9,15 @@ import { TextField } from '../components/ui/TextField'
 import { ApiError } from '../lib/api'
 
 type Field = 'email' | 'password'
+
+/**
+ * Optional shared demo customer for public portfolio deployments, set at build
+ * time. Never use this for an admin account: the values end up in the page.
+ */
+const DEMO_ACCOUNT =
+  import.meta.env.VITE_DEMO_EMAIL && import.meta.env.VITE_DEMO_PASSWORD
+    ? { email: import.meta.env.VITE_DEMO_EMAIL, password: import.meta.env.VITE_DEMO_PASSWORD }
+    : null
 type Errors = Partial<Record<Field, string>>
 
 export function LoginPage() {
@@ -73,6 +82,26 @@ export function LoginPage() {
     >
       <form noValidate onSubmit={handleSubmit} className="space-y-5">
         {formError && <Alert>{formError}</Alert>}
+
+        {DEMO_ACCOUNT && (
+          <div className="rounded-xl border border-forest-200 bg-forest-50 px-4 py-3 text-sm text-forest-900">
+            <p className="font-medium">Just looking around?</p>
+            <p className="mt-0.5 text-forest-800">
+              Sign in with the demo customer <span className="font-mono">{DEMO_ACCOUNT.email}</span>, or create your own
+              account.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setValues({ email: DEMO_ACCOUNT.email, password: DEMO_ACCOUNT.password })
+                setErrors({})
+              }}
+              className="mt-2 font-semibold text-forest-700 underline underline-offset-2 hover:text-forest-600"
+            >
+              Fill in the demo account
+            </button>
+          </div>
+        )}
 
         <TextField
           label="Email"

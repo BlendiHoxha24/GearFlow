@@ -55,12 +55,17 @@ describe('apiRequest', () => {
   })
 
   it('uses a friendly fallback when the response is not JSON (e.g. API down behind the proxy)', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 502 })))
+    vi.useFakeTimers()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 502 })))
 
-    await expect(apiRequest('/auth/me')).rejects.toMatchObject({
+    // GET requests are retried first (the API may be waking up); then the friendly message is shown.
+    const result = apiRequest('/auth/me').catch((e: unknown) => e)
+    await vi.advanceTimersByTimeAsync(14_000)
+    expect(await result).toMatchObject({
       status: 502,
       message: 'The GearFlow server is not responding. Please try again shortly.',
     })
+    vi.useRealTimers()
   })
 
   it('turns network failures into a status-0 ApiError', async () => {
@@ -70,4 +75,57 @@ describe('apiRequest', () => {
     expect(error.isNetworkError).toBe(true)
     expect(error.message).toMatch(/Can't reach the GearFlow server/)
   })
+})
+
+describe('apiRequest while the API is waking up', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('retries GET requests that a proxy answered with 502/503/504', async () => {
+    vi.useFakeTimers()
+    const responses = [
+      new Response('', { status: 504 }),
+      new Response('', { status: 502 }),
+      Response.json({ ok: true }),
+    ]
+    const fetchMock = vi.fn(async () => responses.shift()!)
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = apiRequest<{ ok: boolean }>('/products')
+    await vi.advanceTimersByTimeAsync(2_000 + 4_000)
+
+    await expect(result).resolves.toEqual({ ok: true })
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('gives up after a few attempts', async () => {
+    vi.useFakeTimers()
+    const fetchMock = vi.fn(async () => new Response('', { status: 503 }))
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = apiRequest('/products').catch((e: unknown) => e)
+    await vi.advanceTimersByTimeAsync(2_000 + 4_000 + 8_000)
+
+    expect(await result).toMatchObject({ status: 503 })
+    expect(fetchMock).toHaveBeenCalledTimes(4)
+  })
+
+  it('never retries requests that change data, such as sign-in', async () => {
+    const fetchMock = vi.fn(async () => new Response('', { status: 504 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(apiRequest('/auth/login', { method: 'POST', body: { email: 'a@b.co' } })).rejects.toMatchObject({
+      status: 504,
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+it('does not retry errors returned by the API itself (JSON), e.g. database unavailable', async () => {
+  const fetchMock = vi.fn(async () => Response.json({ message: 'The service is temporarily unavailable.' }, { status: 503 }))
+  vi.stubGlobal('fetch', fetchMock)
+  await expect(apiRequest('/products')).rejects.toMatchObject({ status: 503 })
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  vi.unstubAllGlobals()
 })

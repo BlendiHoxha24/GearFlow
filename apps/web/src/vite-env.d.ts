@@ -9,6 +9,9 @@ interface ImportMetaEnv {
   /** "latitude,longitude" where the delivery map starts, e.g. 52.52,13.405 */
   readonly VITE_MAP_DEFAULT_CENTER?: string
   readonly VITE_MAP_DEFAULT_ZOOM?: string
+  /** Optional shared demo customer shown on the sign-in page (public demos only, never an admin). */
+  readonly VITE_DEMO_EMAIL?: string
+  readonly VITE_DEMO_PASSWORD?: string
 }
 
 interface ImportMeta {
