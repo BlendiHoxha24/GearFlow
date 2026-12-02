@@ -80,6 +80,7 @@ model User {
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   bookings Booking[]
+  orders   Order[]
 
   @@index([role])
   @@map("users")
@@ -125,9 +126,10 @@ model Product {
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  category Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  images   ProductImage[]
-  bookings Booking[]
+  category   Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  images     ProductImage[]
+  bookings   Booking[]
+  orderItems OrderItem[]
 
   @@index([categoryId, status])
   @@index([status, createdAt])
@@ -177,9 +179,11 @@ model Booking {
   createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt     DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user     User      @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  product  Product   @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  payments Payment[]
+  user      User       @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  product   Product    @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  payments  Payment[]
+  /// Set when the booking was created as part of a home delivery order.
+  orderItem OrderItem?
 
   @@index([userId, createdAt])
   /// Supports availability lookups for a product over a date range.
@@ -216,6 +220,142 @@ model Payment {
   /// Dashboard: completed payments by payment date (revenue).
   @@index([status, paidAt])
   @@map("payments")
+}
+
+// ─── Home delivery orders ───────────────────────────────────────────────────
+
+/// Delivery order lifecycle. Each order item reserves stock through a regular booking.
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+
+  @@map("order_status")
+}
+
+/// How the delivery fee is calculated. Only FIXED exists today; distance-based
+/// pricing can be added as a new mode with its own strategy.
+enum DeliveryPricingMode {
+  FIXED
+
+  @@map("delivery_pricing_mode")
+}
+
+/// A delivered rental: several products for one rental period, delivered on the start date.
+model Order {
+  id                  String              @id @default(uuid(7)) @db.Uuid
+  /// Human-friendly, unique reference for support, e.g. ORD-7K3M9QX2.
+  reference           String              @unique @db.VarChar(16)
+  userId              String              @map("user_id") @db.Uuid
+  status              OrderStatus         @default(PENDING)
+  /// First rental day (inclusive) and delivery day.
+  startDate           DateTime            @map("start_date") @db.Date
+  /// Last rental day (inclusive).
+  endDate             DateTime            @map("end_date") @db.Date
+  /// Sum of the item line totals (rental only).
+  subtotal            Decimal             @db.Decimal(12, 2)
+  deliveryFee         Decimal             @map("delivery_fee") @db.Decimal(12, 2)
+  /// subtotal + deliveryFee. Deposits are refundable and not included.
+  total               Decimal             @db.Decimal(12, 2)
+  /// Refundable deposits of all items, collected on delivery.
+  depositTotal        Decimal             @default(0) @map("deposit_total") @db.Decimal(12, 2)
+  currency            String              @default("EUR") @db.Char(3)
+  /// How the delivery fee was calculated when the order was placed.
+  deliveryPricingMode DeliveryPricingMode @map("delivery_pricing_mode")
+  /// Client-generated key that makes submitting a checkout idempotent per customer.
+  idempotencyKey      String              @map("idempotency_key") @db.Uuid
+  /// SHA-256 of the submitted checkout, to detect a key reused for a different checkout.
+  requestHash         String              @map("request_hash") @db.Char(64)
+  confirmedAt         DateTime?           @map("confirmed_at") @db.Timestamptz(3)
+  preparingAt         DateTime?           @map("preparing_at") @db.Timestamptz(3)
+  shippedAt           DateTime?           @map("shipped_at") @db.Timestamptz(3)
+  deliveredAt         DateTime?           @map("delivered_at") @db.Timestamptz(3)
+  cancelledAt         DateTime?           @map("cancelled_at") @db.Timestamptz(3)
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user            User             @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  items           OrderItem[]
+  deliveryAddress DeliveryAddress?
+
+  @@unique([userId, idempotencyKey])
+  /// Customer order history, newest first.
+  @@index([userId, createdAt])
+  /// Admin list filtered by status.
+  @@index([status, createdAt])
+  @@index([createdAt])
+  @@index([startDate])
+  @@map("orders")
+}
+
+/// One product line of an order, with a snapshot of the product and its price.
+model OrderItem {
+  id            String   @id @default(uuid(7)) @db.Uuid
+  orderId       String   @map("order_id") @db.Uuid
+  productId     String   @map("product_id") @db.Uuid
+  /// The booking that reserves the units for the rental period.
+  bookingId     String   @unique @map("booking_id") @db.Uuid
+  /// Product name and SKU at the time of ordering.
+  productName   String   @map("product_name") @db.VarChar(200)
+  productSku    String?  @map("product_sku") @db.VarChar(64)
+  /// Price per unit per day at the time of ordering.
+  dailyRate     Decimal  @map("daily_rate") @db.Decimal(12, 2)
+  quantity      Int
+  days          Int
+  /// dailyRate × days × quantity.
+  lineTotal     Decimal  @map("line_total") @db.Decimal(12, 2)
+  /// Refundable deposit for all units of this line.
+  depositAmount Decimal  @default(0) @map("deposit_amount") @db.Decimal(12, 2)
+  currency      String   @default("EUR") @db.Char(3)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+/// Where an order is delivered. A snapshot per order (later profile changes don't affect it).
+model DeliveryAddress {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  orderId      String   @unique @map("order_id") @db.Uuid
+  firstName    String   @map("first_name") @db.VarChar(100)
+  lastName     String   @map("last_name") @db.VarChar(100)
+  phone        String   @db.VarChar(32)
+  city         String   @db.VarChar(100)
+  street       String   @db.VarChar(200)
+  houseNumber  String   @map("house_number") @db.VarChar(20)
+  apartment    String?  @db.VarChar(20)
+  instructions String?  @db.VarChar(500)
+  /// Optional map location (WGS 84). Both are set or both are null.
+  latitude     Decimal? @db.Decimal(9, 6)
+  longitude    Decimal? @db.Decimal(9, 6)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@index([city])
+  @@map("delivery_addresses")
+}
+
+/// Delivery configuration (a single row with id 1). No row means delivery isn't set up yet.
+model DeliverySettings {
+  id          Int                 @id @default(1)
+  /// Whether customers can place delivery orders.
+  enabled     Boolean             @default(false)
+  pricingMode DeliveryPricingMode @default(FIXED) @map("pricing_mode")
+  /// Fee per order for the FIXED pricing mode.
+  fixedFee    Decimal             @default(0) @map("fixed_fee") @db.Decimal(12, 2)
+  currency    String              @default("EUR") @db.Char(3)
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("delivery_settings")
 }
 
 // ─── Sessions ───────────────────────────────────────────────────────────────
