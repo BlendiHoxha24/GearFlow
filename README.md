@@ -4,7 +4,9 @@
 
 It is a TypeScript monorepo: a **React** single-page app and a **NestJS** REST API backed by **PostgreSQL** through **Prisma**.
 
-> **Status:** portfolio project. Every feature is backed by the real API and database, but it is not running in production. See [Limitations](#limitations).
+> **Live demo:** https://geerflow.netlify.app. Sign in with the demo customer offered on the sign-in page, or create an account. It runs on free tiers (Netlify, Render, Neon), so the first request after a quiet period can take up to a minute while the API wakes up. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+>
+> **Status:** portfolio project. Every feature is backed by the real API and database. See [Limitations](#limitations).
 
 ---
 
@@ -587,8 +589,8 @@ What the tests do and don't prove:
 
 ## Limitations
 
-- **Not deployed.** No hosting, CI pipeline or HTTPS setup is included. Blockers and free hosting options are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
-- **Not verified against a native PostgreSQL server or the PayPal Sandbox yet.** Follow [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
+- **Free-tier demo hosting:** the [live demo](https://geerflow.netlify.app) runs on Netlify, a free Render web service (sleeps when idle) and Neon. Images uploaded by admins don't survive Render redeploys, and there's no CI pipeline. Details are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+- **Not verified against the PayPal Sandbox yet.** Follow [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
 - **Payments:**
   - PayPal **Sandbox only**, EUR only. Development also offers simulated [test payments](#test-payments-development-only).
   - Online payment covers the rental total; deposits aren't collected online.
