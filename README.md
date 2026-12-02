@@ -17,6 +17,7 @@ It is a TypeScript monorepo: a **React** single-page app and a **NestJS** REST A
 - [Getting started (Windows)](#getting-started-windows)
 - [Environment variables](#environment-variables)
 - [Database and migrations](#database-and-migrations)
+- [Demo data](#demo-data)
 - [PayPal Sandbox setup](#paypal-sandbox-setup)
 - [Demo accounts](#demo-accounts)
 - [API reference](#api-reference)
@@ -65,7 +66,7 @@ These were captured from the running app. The pages shown don't need a database.
 | --- | --- | --- |
 | ![Home page](docs/screenshots/home.png) | ![Sign-in page](docs/screenshots/login.png) | ![Registration page](docs/screenshots/register.png) |
 
-Screenshots of the catalogue, booking flow, PayPal checkout and admin dashboard need a populated database. Add them to `docs/screenshots/` once you have [set up PostgreSQL](#database-and-migrations) and created some data.
+Screenshots of the catalogue, booking flow, PayPal checkout and admin dashboard need a populated database. Add them to `docs/screenshots/` once you have [set up PostgreSQL](#database-and-migrations) and loaded the [demo data](#demo-data).
 
 ## Technology stack
 
@@ -162,6 +163,7 @@ Follow [Database and migrations](#database-and-migrations), then:
 
 ```powershell
 npm run db:migrate:deploy
+npm run db:seed   # optional: demo catalogue, customers and bookings (see Demo data)
 ```
 
 For a full first run against PostgreSQL and the PayPal Sandbox, follow the checklist in [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
@@ -256,6 +258,66 @@ The initial migration is committed in `apps/api/prisma/migrations/`. It was chec
 - **Integrity:** unique emails, slugs, SKUs and PayPal order and capture IDs. Restrictive foreign keys mean a product with bookings can't be deleted.
 - **Indexes** for search, availability lookups and dashboard ranges.
 
+## Demo data
+
+`npm run db:seed` fills the database with demo data, so the catalogue and the admin dashboard have something to show:
+
+| Data | What is created |
+| --- | --- |
+| Categories | 10: cameras, lenses, lighting, audio & PA, drones, power tools, ladders & access, garden, camping, events |
+| Products | 47 rental products with name, brand and model, description with a specifications list, daily rate in EUR, deposit, stock quantity and one photo each |
+| Customers | 12 customer accounts on `@demo.example.com`, a domain reserved for examples |
+| Bookings | About 150, spread over the past 12 months and the coming weeks, in every status |
+| Payments | Demo payment records for paid bookings, plus a few failed, abandoned and refunded attempts |
+
+```powershell
+npm run db:migrate:deploy   # the tables must exist first
+npm run db:seed
+```
+
+### Safe to run again
+
+- **Records:** existing records are never updated or deleted. Anything already there is skipped, so running the seed again adds nothing.
+- **Bookings:** they use fixed IDs and are added in one transaction. If they're already present, the seed skips them.
+- **Your own data:** if a product of yours already uses a demo product's slug, that demo product is skipped and reported.
+- **Business rules:** bookings follow the app's own rules. Totals are daily rate × days × quantity, the daily rate is copied from the product, and statuses match the dates (past rentals are completed or cancelled, current ones active, future ones pending, confirmed or cancelled). Stock is never overbooked, including your own existing bookings.
+- **Payments are records only:** no payment provider is contacted. Provider IDs start with `DEMO-`, so they can't be mistaken for PayPal IDs. No pending payments are created, because the app would try to look those up at PayPal. Revenue on the dashboard counts the demo payments.
+- **Production:** the seed refuses to run when `NODE_ENV=production` unless you set `SEED_ALLOW_PRODUCTION=true`.
+
+### Signing in as a demo customer
+
+Demo customers have **no password** by default, so nobody can sign in with them. To enable sign-in, set a password of your choice (8–128 characters) for the run that creates them:
+
+```powershell
+$env:SEED_DEMO_PASSWORD = '<choose a password>'; npm run db:seed; Remove-Item Env:SEED_DEMO_PASSWORD
+```
+
+The password is hashed with Argon2id like any other password and never printed. It only applies to customers created by that run. To change it later, reset the demo data and seed again. Sign in with, for example, `anna.schmidt@demo.example.com`. The seed never creates admin accounts; see [Demo accounts](#demo-accounts).
+
+### Removing the demo data
+
+```powershell
+npm run db:seed:reset
+```
+
+This removes only records marked as demo data, in one transaction:
+- demo customers (`@demo.example.com`), their bookings and those bookings' payments;
+- products whose SKU starts with `GF-DEMO-`, with their images;
+- demo categories that are still exactly as seeded and now empty.
+
+Everything else stays:
+- **Your accounts and records:** never touched.
+- **Demo products booked by real customers:** kept, because their bookings need them.
+- **Demo categories you edited or still use:** kept.
+
+The command reports what it kept. Run `npm run db:seed` again for a fresh set.
+
+To wipe the **whole** local database instead, including your own accounts, use `npm run db:migrate:reset`. It asks for confirmation, and you'll need to register again.
+
+### Images
+
+Product photos are freely licensed images from Wikimedia Commons, loaded from Wikimedia's servers, so they need an internet connection. Some show a closely related model or a generic item of the same type, and their alt text says what is actually shown. Authors and licences are listed in [docs/IMAGE_CREDITS.md](docs/IMAGE_CREDITS.md). Admins can replace any photo by uploading their own.
+
 ## PayPal Sandbox setup
 
 GearFlow only talks to the **PayPal Sandbox**. No real money is involved, and the API refuses to start with a live PayPal URL.
@@ -282,7 +344,7 @@ Without credentials the app still runs, and booking pages explain that online pa
 
 ## Demo accounts
 
-There are no built-in or seeded accounts. Create your own:
+There are no built-in admin accounts. The [demo data](#demo-data) adds customers, who can only sign in if you set `SEED_DEMO_PASSWORD`. Create your own accounts:
 
 1. **Customer:** register at http://localhost:5173/register.
 2. **Admin:** register a second account, then promote it. Either open `npm run db:studio` → `User` → set `role` to `ADMIN`, or run in psql:
@@ -290,7 +352,7 @@ There are no built-in or seeded accounts. Create your own:
    UPDATE users SET role = 'ADMIN' WHERE email = 'admin@example.com';
    ```
    Sign out and back in, then open http://localhost:5173/admin.
-3. **Data:** as admin, create a category, then a product with photos. As the customer, book it and pay with the Sandbox buyer account.
+3. **Data:** run `npm run db:seed`, or as admin create a category, then a product with photos. As the customer, book a product and pay with the Sandbox buyer account.
 
 ## API reference
 
@@ -377,13 +439,15 @@ Run from the repository root:
 | `npm run typecheck` | TypeScript checks for both apps |
 | `npm test` | Unit and component tests (API + web) |
 | `npm run test:e2e -w @gearflow/api` | API end-to-end tests (HTTP layer, no database needed) |
+| `npm run db:seed` | Add the [demo data](#demo-data) (safe to run again) |
+| `npm run db:seed:reset` | Remove the demo data only |
 | `npm run db:*` | Prisma: `generate`, `validate`, `format`, `migrate`, `migrate:create`, `migrate:deploy`, `migrate:status`, `migrate:reset`, `studio` |
 
 ## Testing and quality
 
 | Suite | Tests | Covers |
 | --- | --- | --- |
-| API unit (Vitest) | 258 | Services, guards, session revocation, DTO validation, booking calculations, availability, status transitions, PayPal client and payment flows, dashboard queries, env validation |
+| API unit (Vitest) | 269 | Services, guards, session revocation, DTO validation, booking calculations, availability, status transitions, PayPal client and payment flows, dashboard queries, env validation, demo booking planner |
 | API end-to-end (Supertest) | 36 | Routing, authentication on every protected route, validation, cookies, CORS, security headers, upload path safety |
 | Web (Vitest + Testing Library) | 129 | Forms and validation, route guards, catalogue filters, booking form, PayPal button flow, payment pages, admin pages, dashboard, error page |
 
@@ -391,7 +455,8 @@ What the tests do and don't prove:
 - **Doubles:** unit tests replace the database and PayPal with test doubles. They check logic and the exact queries and requests sent, not a live database or PayPal.
 - **End-to-end:** the e2e tests run the real Nest application over HTTP without a database.
 - **Database integration (one-off run, not part of the suites):** the built API was driven over HTTP against a migrated **PGlite** database (real PostgreSQL compiled to WebAssembly) and passed 47 of 47 checks. They covered auth and roles, catalogue and image upload, bookings and availability, status rules, the dashboard's SQL and logout revocation. PGlite serializes connections, so concurrent booking locks weren't exercised.
-- **Not yet verified:** a native PostgreSQL server, the web UI against real data, and every PayPal Sandbox step. See [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
+- **Demo data:** `db:seed` and `db:seed:reset` were run against a local native PostgreSQL 17 server, including a second seed run that added nothing. A separate PGlite run checked that a reset keeps non-demo users, products, bookings and edited categories.
+- **Not yet verified:** the full app on a native PostgreSQL server, the web UI against real data, and every PayPal Sandbox step. See [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
 
 ## Security
 
