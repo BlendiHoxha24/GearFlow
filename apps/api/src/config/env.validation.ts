@@ -1,3 +1,5 @@
+import { cleanEnv, defaultNodeEnv } from './env-values.js';
+
 export type NodeEnv = 'development' | 'production' | 'test';
 
 export interface EnvironmentVariables {
@@ -54,11 +56,13 @@ const PLACEHOLDER_SECRET_PATTERN = /change[-_ ]?me|replace|placeholder|secret_he
  * Fails fast with a readable message when values are missing or invalid.
  */
 export function validateEnv(
-  config: Record<string, string | undefined>,
+  rawConfig: Record<string, string | undefined>,
 ): EnvironmentVariables {
   const errors: string[] = [];
+  // Tolerate quotes, a pasted KEY= prefix and stray whitespace from hosting dashboards.
+  const config = cleanEnv(rawConfig);
 
-  const nodeEnv = String(config.NODE_ENV ?? 'development') as NodeEnv;
+  const nodeEnv = String(defaultNodeEnv(config) ?? 'development') as NodeEnv;
   if (!NODE_ENVS.includes(nodeEnv)) {
     errors.push(`NODE_ENV must be one of: ${NODE_ENVS.join(', ')}`);
   }
@@ -196,9 +200,11 @@ export function validateEnv(
   }
 
   if (errors.length > 0) {
-    throw new Error(
-      `Invalid environment configuration:\n- ${errors.join('\n- ')}`,
-    );
+    const where =
+      config.RENDER === 'true'
+        ? 'Set them in the Render dashboard (your API service → Environment), then redeploy.'
+        : "Set them in apps/api/.env (see apps/api/.env.example) or in your host's environment settings.";
+    throw new Error(`Invalid environment configuration:\n- ${errors.join('\n- ')}\n${where}`);
   }
 
   return {

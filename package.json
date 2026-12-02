@@ -16,6 +16,8 @@
     "dev:web": "npm run dev -w @gearflow/web",
     "build": "npm run build -w @gearflow/api && npm run build -w @gearflow/web",
     "start": "concurrently -k -n api,web -c green,cyan \"npm run start:prod -w @gearflow/api\" \"npm run preview -w @gearflow/web\"",
+    "render:build": "npm run build -w @gearflow/api && npm run db:release -w @gearflow/api",
+    "render:start": "npm run start:prod -w @gearflow/api",
     "lint": "npm run lint --workspaces",
     "test": "npm run test --workspaces",
     "typecheck": "npm run typecheck --workspaces",

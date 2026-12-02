@@ -38,6 +38,7 @@ import {
 } from './seed-data/catalogue.js';
 import { DEMO_EMAIL_DOMAIN, demoCustomers } from './seed-data/customers.js';
 import { demoImages } from './seed-data/images.js';
+import { cleanEnv, cleanEnvValue, defaultNodeEnv } from '../src/config/env-values.js';
 
 const DAY_MS = 86_400_000;
 /** Delivery fee used when the seed sets up delivery for the first time. */
@@ -165,7 +166,7 @@ async function seed(prisma: PrismaClient): Promise<void> {
   }
 
   // ── Customers ─────────────────────────────────────────────────────────────
-  const password = process.env.SEED_DEMO_PASSWORD;
+  const password = cleanEnvValue('SEED_DEMO_PASSWORD', process.env.SEED_DEMO_PASSWORD) || undefined;
   if (
     password !== undefined &&
     (password.length < PASSWORD_MIN_LENGTH ||
@@ -399,15 +400,19 @@ async function reset(prisma: PrismaClient): Promise<void> {
 
 async function main(): Promise<void> {
   const resetMode = process.argv.includes('--reset');
-  const url = process.env.DATABASE_URL;
+  const env = cleanEnv(process.env);
+  const url = env.DATABASE_URL;
   if (!url)
     fail(
       'DATABASE_URL is not set. Copy apps/api/.env.example to apps/api/.env and configure it.',
     );
-  if (
-    process.env.NODE_ENV === 'production' &&
-    process.env.SEED_ALLOW_PRODUCTION !== 'true'
-  ) {
+  if (defaultNodeEnv(env) === 'production' && env.SEED_ALLOW_PRODUCTION !== 'true') {
+    // Seeding runs as part of every production release, so a database that isn't
+    // meant for demo data is simply left alone. Removing data still refuses.
+    if (!resetMode) {
+      log('Demo data skipped: this is production and SEED_ALLOW_PRODUCTION is not "true".');
+      return;
+    }
     fail(
       'NODE_ENV is "production". Set SEED_ALLOW_PRODUCTION=true to work with demo data in this database.',
     );
