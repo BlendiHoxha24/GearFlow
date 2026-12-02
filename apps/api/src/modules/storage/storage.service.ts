@@ -49,6 +49,8 @@ export class StorageService implements OnModuleInit {
    * ignored, as are files that no longer exist. Never throws.
    */
   async deleteByUrl(url: string): Promise<void> {
+    // Images hosted elsewhere (e.g. the demo catalogue's) have no local file to delete.
+    if (/^https?:\/\//i.test(url)) return;
     const match = STORED_FILE_PATTERN.exec(url);
     if (!match) {
       this.logger.warn(`Refusing to delete unexpected file URL: ${url}`);

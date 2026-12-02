@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -62,5 +63,17 @@ describe('StorageService', () => {
     await storage.deleteByUrl('/uploads/products/../../keep.txt');
 
     expect(existsSync(outside)).toBe(true);
+  });
+
+  it('ignores images hosted elsewhere without warning', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+
+    await storage.deleteByUrl('https://upload.wikimedia.org/wikipedia/commons/a/ab/Example.jpg');
+
+    expect(warn).not.toHaveBeenCalled();
+
+    // Unexpected local paths are still reported.
+    await storage.deleteByUrl('/uploads/../keep.txt');
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 });
