@@ -1,0 +1,37 @@
+# Netlify: React frontend (apps/web). The NestJS API runs on Render.
+#
+# The browser only ever talks to the Netlify domain: /api and /uploads are proxied
+# to the API, so the HTTP-only session cookie is first-party (SameSite=Lax works)
+# and no CORS is needed. See docs/DEPLOYMENT.md.
+
+[build]
+  command = "npm --workspace @gearflow/web run build"
+  publish = "apps/web/dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# API (proxied; must come before the SPA fallback).
+[[redirects]]
+  from = "/api/*"
+  to = "https://gearflow-api.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+# Uploaded product images served by the API.
+[[redirects]]
+  from = "/uploads/*"
+  to = "https://gearflow-api.onrender.com/uploads/:splat"
+  status = 200
+  force = true
+
+# Single-page app: every other path is handled by React Router.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

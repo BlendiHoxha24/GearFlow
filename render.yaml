@@ -1,0 +1,43 @@
+# Render Blueprint: the GearFlow API (NestJS) on a free web service.
+# Create it in the Render dashboard: New → Blueprint → select this repository.
+# Secrets marked `sync: false` are entered in the dashboard and never committed.
+services:
+  - type: web
+    name: gearflow-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    # Installs dev tools (Nest CLI, Prisma CLI, tsx), builds the API, then applies
+    # pending migrations and adds demo data (idempotent; never deletes anything).
+    buildCommand: npm ci --include=dev && npm run build -w @gearflow/api && npm run db:release -w @gearflow/api
+    startCommand: npm run start:prod -w @gearflow/api
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      # Browser → Netlify proxy → Render proxy → API: trust both so rate limits see client IPs.
+      - key: TRUST_PROXY
+        value: "2"
+      - key: CORS_ORIGINS
+        value: https://geerflow.netlify.app
+      - key: APP_TIMEZONE
+        value: Europe/Berlin
+      - key: DATABASE_POOL_MAX
+        value: "5"
+      - key: JWT_SECRET
+        generateValue: true
+      # PostgreSQL connection string (Neon), entered in the dashboard.
+      - key: DATABASE_URL
+        sync: false
+      # Demo data in this public demo database (customers on demo.example.com only).
+      - key: SEED_ALLOW_PRODUCTION
+        value: "true"
+      # Password for the shared demo customer accounts, entered in the dashboard.
+      - key: SEED_DEMO_PASSWORD
+        sync: false

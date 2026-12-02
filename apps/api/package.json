@@ -30,7 +30,8 @@
     "prisma:migrate:reset": "prisma migrate reset",
     "prisma:studio": "prisma studio",
     "prisma:seed": "prisma db seed",
-    "prisma:seed:reset": "tsx prisma/seed.ts --reset"
+    "prisma:seed:reset": "tsx prisma/seed.ts --reset",
+    "db:release": "prisma migrate deploy && tsx prisma/seed.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.0.1",
