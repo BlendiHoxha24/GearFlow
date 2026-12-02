@@ -8,6 +8,9 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { BookingsModule } from './modules/bookings/bookings.module.js';
 import { CategoriesModule } from './modules/categories/categories.module.js';
 import { DashboardModule } from './modules/dashboard/dashboard.module.js';
+import { DeliveryModule } from './modules/delivery/delivery.module.js';
+import { GeocodingModule } from './modules/geocoding/geocoding.module.js';
+import { OrdersModule } from './modules/orders/orders.module.js';
 import { PaymentsModule } from './modules/payments/payments.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { ProductsModule } from './modules/products/products.module.js';
@@ -31,6 +34,9 @@ import { StorageModule } from './modules/storage/storage.module.js';
     BookingsModule,
     PaymentsModule,
     DashboardModule,
+    DeliveryModule,
+    OrdersModule,
+    GeocodingModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

@@ -127,6 +127,35 @@ describe('GearFlow API (e2e)', () => {
     );
   });
 
+  describe('delivery orders', () => {
+    const id = '0193f6a0-1234-7abc-8def-0123456789ab';
+    it.each([
+      ['post', '/api/v1/orders'],
+      ['get', '/api/v1/orders'],
+      ['get', `/api/v1/orders/${id}`],
+      ['patch', `/api/v1/orders/${id}/status`],
+      ['put', '/api/v1/delivery/settings'],
+      ['get', '/api/v1/geocoding/search?q=Berlin'],
+      ['get', '/api/v1/geocoding/reverse?latitude=52.5&longitude=13.4'],
+    ] as const)('%s %s requires authentication', async (method, path) => {
+      await request(app.getHttpServer())[method](path).send({}).expect(401);
+    });
+
+    it('POST /api/v1/orders/quote is public but validates the cart', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/orders/quote')
+        .send({ items: [{ productId: 'nope', quantity: 0, price: '1.00' }], startDate: 'soon' })
+        .expect(400);
+      expect(res.body.errors).toMatchObject({
+        'items.0.productId': ['Select a valid product'],
+        'items.0.quantity': ['Quantity must be at least 1'],
+        'items.0.price': ['property price should not exist'],
+        startDate: ['Enter a valid delivery date (YYYY-MM-DD)'],
+        endDate: ['End date is required'],
+      });
+    });
+  });
+
   describe('payments', () => {
     it.each([
       ['post', '/api/v1/payments/paypal/create-order'],

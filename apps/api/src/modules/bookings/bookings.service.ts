@@ -20,16 +20,12 @@ import {
   Role,
 } from '../../generated/prisma/client.js';
 import type { PublicUser } from '../users/user.types.js';
-import {
-  availableUnits,
-  calculateBookingTotals,
-  validateRentalPeriod,
-} from './booking-calculations.js';
+import { freeUnits, lockProducts } from './booking-availability.js';
+import { calculateBookingTotals, validateRentalPeriod } from './booking-calculations.js';
 import { fromDbDate, rentalDays, toDbDate, todayIn } from './booking-dates.js';
 import {
   bookingPermissions,
   canEdit,
-  RESERVING_STATUSES,
   transitionError,
   type Actor,
 } from './booking-rules.js';
@@ -78,8 +74,11 @@ type Tx = Prisma.TransactionClient;
 
 const actorOf = (user: PublicUser): Actor => ({ isAdmin: user.role === Role.ADMIN });
 
-/** Loaded with bookings that are about to change, so payment state can be checked. */
-const paymentStatuses = { payments: { select: { status: true } } } as const;
+/** Loaded with bookings that are about to change, so payment and order state can be checked. */
+const paymentStatuses = {
+  payments: { select: { status: true } },
+  orderItem: { select: { orderId: true } },
+} as const;
 
 @Injectable()
 export class BookingsService {
@@ -357,37 +356,18 @@ export class BookingsService {
   }
 
   private async lockProduct(tx: Tx, productId: string): Promise<void> {
-    await tx.$queryRaw`SELECT id FROM products WHERE id = ${productId}::uuid FOR UPDATE`;
+    await lockProducts(tx, [productId]);
   }
 
   /** Units free for the whole period, ignoring `excludeBookingId` (when rescheduling). */
-  private async freeUnits(
+  private freeUnits(
     db: Tx | PrismaService,
     product: { id: string; quantity: number },
     startDate: string,
     endDate: string,
     excludeBookingId?: string,
   ): Promise<number> {
-    const overlapping = await db.booking.findMany({
-      where: {
-        productId: product.id,
-        status: { in: RESERVING_STATUSES },
-        startDate: { lte: toDbDate(endDate) },
-        endDate: { gte: toDbDate(startDate) },
-        ...(excludeBookingId ? { id: { not: excludeBookingId } } : {}),
-      },
-      select: { startDate: true, endDate: true, quantity: true },
-    });
-    return availableUnits(
-      product.quantity,
-      overlapping.map((b) => ({
-        startDate: fromDbDate(b.startDate),
-        endDate: fromDbDate(b.endDate),
-        quantity: b.quantity,
-      })),
-      startDate,
-      endDate,
-    );
+    return freeUnits(db, product, startDate, endDate, excludeBookingId);
   }
 
   private async assertUnitsAvailable(
@@ -436,12 +416,15 @@ export class BookingsService {
     startDate: Date;
     endDate: Date;
     payments?: Array<{ status: PaymentStatus }>;
+    /** Present when the booking belongs to a delivery order. */
+    orderItem?: object | null;
   }) {
     return {
       status: booking.status,
       startDate: fromDbDate(booking.startDate),
       endDate: fromDbDate(booking.endDate),
       paid: booking.payments?.some((p) => p.status === PaymentStatus.COMPLETED) ?? false,
+      inOrder: Boolean(booking.orderItem),
     };
   }
 

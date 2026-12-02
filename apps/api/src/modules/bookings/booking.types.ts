@@ -17,6 +17,7 @@ export const bookingInclude = {
     },
   },
   user: { select: { id: true, email: true, firstName: true, lastName: true } },
+  orderItem: { select: { order: { select: { id: true, reference: true } } } },
   payments: {
     select: {
       id: true,
@@ -80,6 +81,8 @@ export interface BookingResponse {
   paymentStatus: BookingPaymentStatus;
   /** Paid with a simulated test payment (development only): no real money. */
   paidWithTestPayment: boolean;
+  /** The delivery order this booking belongs to (managed through the order), if any. */
+  order: { id: string; reference: string } | null;
   /** Payment attempts for this booking, newest first. */
   payments: Array<
     Omit<BookingWithRelations['payments'][number], 'amount'> & { amount: string }
@@ -118,6 +121,7 @@ export function toBookingResponse(
     customer: booking.user,
     paymentStatus: paymentStatusOf(booking.payments),
     paidWithTestPayment: paidWithTestPayment(booking.payments),
+    order: booking.orderItem?.order ?? null,
     payments: booking.payments.map((p) => ({ ...p, amount: formatMoney(p.amount) })),
     permissions,
   };

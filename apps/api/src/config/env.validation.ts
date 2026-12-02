@@ -25,7 +25,19 @@ export interface EnvironmentVariables {
    * true only when NODE_ENV is explicitly "development".
    */
   DEMO_PAYMENTS_ENABLED: boolean;
+  /** Address search for delivery (Nominatim-compatible API). Off: manual entry only. */
+  GEOCODING_ENABLED: boolean;
+  GEOCODING_URL: string;
+  /** Identifies this application to the geocoding provider (required by its usage policy). */
+  GEOCODING_USER_AGENT: string;
+  /** Optional contact address sent to the provider, as its usage policy recommends. */
+  GEOCODING_EMAIL: string;
+  /** Optional ISO 3166-1 alpha-2 codes that limit address search, e.g. ["de", "at"]. */
+  GEOCODING_COUNTRY_CODES: string[];
 }
+
+export const NOMINATIM_URL = 'https://nominatim.openstreetmap.org';
+export const DEFAULT_GEOCODING_USER_AGENT = 'GearFlow/0.1 (self-hosted equipment rental app)';
 
 export const PAYPAL_SANDBOX_URL = 'https://api-m.sandbox.paypal.com';
 const PAYPAL_SANDBOX_HOSTS = ['api-m.sandbox.paypal.com', 'api.sandbox.paypal.com'];
@@ -146,6 +158,38 @@ export function validateEnv(
     errors.push('PAYPAL_BASE_URL must be a valid URL');
   }
 
+  const geocodingEnabledRaw = String(config.GEOCODING_ENABLED ?? 'true').trim();
+  if (!['true', 'false'].includes(geocodingEnabledRaw)) {
+    errors.push('GEOCODING_ENABLED must be "true" or "false"');
+  }
+  const geocodingUrl = String(config.GEOCODING_URL ?? NOMINATIM_URL)
+    .trim()
+    .replace(/\/+$/, '');
+  try {
+    const url = new URL(geocodingUrl);
+    const local = ['localhost', '127.0.0.1'].includes(url.hostname);
+    if (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) {
+      errors.push('GEOCODING_URL must use https (http is only allowed for localhost)');
+    }
+  } catch {
+    errors.push('GEOCODING_URL must be a valid URL');
+  }
+  const geocodingUserAgent = String(config.GEOCODING_USER_AGENT ?? DEFAULT_GEOCODING_USER_AGENT).trim();
+  if (!geocodingUserAgent || geocodingUserAgent.length > 200) {
+    errors.push('GEOCODING_USER_AGENT must be 1-200 characters');
+  }
+  const geocodingEmail = String(config.GEOCODING_EMAIL ?? '').trim();
+  if (geocodingEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(geocodingEmail)) {
+    errors.push('GEOCODING_EMAIL must be a valid email address');
+  }
+  const geocodingCountryCodes = String(config.GEOCODING_COUNTRY_CODES ?? '')
+    .split(',')
+    .map((code) => code.trim().toLowerCase())
+    .filter(Boolean);
+  if (geocodingCountryCodes.some((code) => !/^[a-z]{2}$/.test(code))) {
+    errors.push('GEOCODING_COUNTRY_CODES must be comma-separated two-letter country codes, e.g. de,at');
+  }
+
   const trustProxy = Number(config.TRUST_PROXY ?? 0);
   if (!Number.isInteger(trustProxy) || trustProxy < 0 || trustProxy > 10) {
     errors.push('TRUST_PROXY must be the number of proxies in front of the API (0-10)');
@@ -173,6 +217,11 @@ export function validateEnv(
     PAYPAL_BASE_URL: paypalBaseUrl,
     TRUST_PROXY: trustProxy,
     DEMO_PAYMENTS_ENABLED: demoPaymentsEnabled(config.NODE_ENV),
+    GEOCODING_ENABLED: geocodingEnabledRaw === 'true',
+    GEOCODING_URL: geocodingUrl,
+    GEOCODING_USER_AGENT: geocodingUserAgent,
+    GEOCODING_EMAIL: geocodingEmail,
+    GEOCODING_COUNTRY_CODES: geocodingCountryCodes,
   };
 }
 

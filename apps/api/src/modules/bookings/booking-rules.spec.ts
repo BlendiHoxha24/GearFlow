@@ -129,3 +129,37 @@ describe('paymentBlocker', () => {
     expect(canEdit({ ...booking(CONFIRMED), paid: true }, admin)).toBe(false);
   });
 });
+
+describe('bookings that belong to a delivery order', () => {
+  const inOrder = (status: BookingStatus, startDate?: string, endDate?: string) => ({
+    ...booking(status, startDate, endDate),
+    inOrder: true,
+  });
+
+  it('cannot be cancelled or confirmed on their own, by anyone', () => {
+    expect(transitionError(inOrder(PENDING), CANCELLED, customer, today)).toMatch(/Cancel the order instead/);
+    expect(transitionError(inOrder(CONFIRMED), CANCELLED, admin, today)).toMatch(/Cancel the order instead/);
+    expect(transitionError(inOrder(PENDING), CONFIRMED, admin, today)).toMatch(/Confirm the order instead/);
+  });
+
+  it('can still be handed over and returned by admins', () => {
+    expect(transitionError(inOrder(CONFIRMED, '2026-12-09'), ACTIVE, admin, today)).toBeNull();
+    expect(transitionError(inOrder(ACTIVE, '2026-12-09'), COMPLETED, admin, today)).toBeNull();
+  });
+
+  it('cannot be edited or paid individually', () => {
+    expect(canEdit(inOrder(PENDING), customer)).toBe(false);
+    expect(canEdit(inOrder(CONFIRMED), admin)).toBe(false);
+    expect(paymentBlocker(inOrder(PENDING), today)).toBe('Delivery orders are paid on delivery.');
+  });
+
+  it('offers no cancel, edit or pay actions', () => {
+    expect(bookingPermissions(inOrder(PENDING), { ...customer, isOwner: true }, today)).toEqual({
+      cancel: false,
+      edit: false,
+      pay: false,
+      transitions: [],
+    });
+    expect(bookingPermissions(inOrder(PENDING), admin, today).transitions).toEqual([]);
+  });
+});

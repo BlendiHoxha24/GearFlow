@@ -16,6 +16,7 @@ export const paymentInclude = {
       currency: true,
       product: { select: { id: true, name: true } },
       user: { select: { id: true, email: true, firstName: true, lastName: true } },
+      orderItem: { select: { orderId: true } },
     },
   },
 } as const satisfies Prisma.PaymentInclude;

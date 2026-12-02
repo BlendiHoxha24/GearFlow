@@ -40,6 +40,8 @@ import { DEMO_EMAIL_DOMAIN, demoCustomers } from './seed-data/customers.js';
 import { demoImages } from './seed-data/images.js';
 
 const DAY_MS = 86_400_000;
+/** Delivery fee used when the seed sets up delivery for the first time. */
+const DEMO_DELIVERY_FEE = '15.00';
 const log = (message = '') => console.log(message);
 
 function fail(message: string): never {
@@ -206,6 +208,28 @@ async function seed(prisma: PrismaClient): Promise<void> {
         : ''),
   );
 
+  // ── Home delivery ─────────────────────────────────────────────────────────
+  // Only when nothing is configured yet: an administrator's settings are never changed.
+  const deliveryConfigured = await prisma.deliverySettings.findUnique({
+    where: { id: 1 },
+  });
+  if (deliveryConfigured) {
+    log('Delivery:   already configured, left unchanged');
+  } else {
+    await prisma.deliverySettings.create({
+      data: {
+        id: 1,
+        enabled: true,
+        pricingMode: 'FIXED',
+        fixedFee: DEMO_DELIVERY_FEE,
+        currency: 'EUR',
+      },
+    });
+    log(
+      `Delivery:   enabled with a fixed fee of EUR ${DEMO_DELIVERY_FEE} (change it under Admin → Delivery)`,
+    );
+  }
+
   // ── Bookings and payments ─────────────────────────────────────────────────
   const plannedIds = demoBookingIds();
   const alreadySeeded = await prisma.booking.count({
@@ -286,6 +310,10 @@ async function reset(prisma: PrismaClient): Promise<void> {
     });
     const bookingIds = bookings.map((b) => b.id);
 
+    // Delivery orders placed with demo accounts (items and addresses are removed with them).
+    const orders = await tx.order.deleteMany({
+      where: { userId: { in: customerIds } },
+    });
     const payments = await tx.payment.deleteMany({
       where: { bookingId: { in: bookingIds } },
     });
@@ -341,6 +369,7 @@ async function reset(prisma: PrismaClient): Promise<void> {
       where: { id: { in: customerIds }, bookings: { none: {} } },
     });
     return {
+      orders: orders.count,
       payments: payments.count,
       bookings: deletedBookings.count,
       products: deletedProducts.count,
@@ -353,7 +382,7 @@ async function reset(prisma: PrismaClient): Promise<void> {
   });
 
   log(
-    `Removed: ${result.payments} payments, ${result.bookings} bookings, ${result.products} products ` +
+    `Removed: ${result.orders} orders, ${result.payments} payments, ${result.bookings} bookings, ${result.products} products ` +
       `(${result.images} images), ${result.categories} categories, ${result.customers} customers`,
   );
   if (result.keptProducts.length) {

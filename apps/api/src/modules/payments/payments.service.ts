@@ -119,6 +119,7 @@ export class PaymentsService {
             where: { status: { in: [PaymentStatus.PENDING, PaymentStatus.COMPLETED] } },
             orderBy: { createdAt: 'desc' },
           },
+          orderItem: { select: { orderId: true } },
         },
       });
       // Only the customer who made the booking can pay for it.
@@ -126,7 +127,13 @@ export class PaymentsService {
 
       const paid = booking.payments.some((p) => p.status === PaymentStatus.COMPLETED);
       const blocker = paymentBlocker(
-        { status: booking.status, startDate: fromDbDate(booking.startDate), endDate: fromDbDate(booking.endDate), paid },
+        {
+          status: booking.status,
+          startDate: fromDbDate(booking.startDate),
+          endDate: fromDbDate(booking.endDate),
+          paid,
+          inOrder: Boolean(booking.orderItem),
+        },
         today,
       );
       if (blocker) throw new ConflictException(blocker);
@@ -313,6 +320,7 @@ export class PaymentsService {
         where: { id: bookingId },
         include: {
           payments: { where: { status: { in: [PaymentStatus.PENDING, PaymentStatus.COMPLETED] } } },
+          orderItem: { select: { orderId: true } },
         },
       });
       // Only the customer who made the booking can pay for it.
@@ -320,7 +328,13 @@ export class PaymentsService {
 
       const paid = booking.payments.some((p) => p.status === PaymentStatus.COMPLETED);
       const blocker = paymentBlocker(
-        { status: booking.status, startDate: fromDbDate(booking.startDate), endDate: fromDbDate(booking.endDate), paid },
+        {
+          status: booking.status,
+          startDate: fromDbDate(booking.startDate),
+          endDate: fromDbDate(booking.endDate),
+          paid,
+          inOrder: Boolean(booking.orderItem),
+        },
         today,
       );
       if (blocker) throw new ConflictException(blocker);
@@ -510,6 +524,7 @@ export class PaymentsService {
         startDate: fromDbDate(booking.startDate),
         endDate: fromDbDate(booking.endDate),
         paid: otherCompleted > 0,
+        inOrder: Boolean(booking.orderItem),
       },
       todayIn(this.timeZone, this.clock()),
     );

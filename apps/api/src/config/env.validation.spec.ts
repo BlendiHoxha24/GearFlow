@@ -23,6 +23,43 @@ describe('validateEnv', () => {
       TRUST_PROXY: 0,
       // NODE_ENV was not set explicitly, so test payments stay off.
       DEMO_PAYMENTS_ENABLED: false,
+      GEOCODING_ENABLED: true,
+      GEOCODING_URL: 'https://nominatim.openstreetmap.org',
+      GEOCODING_USER_AGENT: 'GearFlow/0.1 (self-hosted equipment rental app)',
+      GEOCODING_EMAIL: '',
+      GEOCODING_COUNTRY_CODES: [],
+    });
+  });
+
+  describe('geocoding', () => {
+    it('accepts a custom provider, contact and country filter', () => {
+      const env = validateEnv({
+        ...base,
+        GEOCODING_URL: 'https://geocoder.example.org/',
+        GEOCODING_EMAIL: 'ops@example.org',
+        GEOCODING_COUNTRY_CODES: 'DE, at',
+        GEOCODING_ENABLED: 'false',
+      });
+      expect(env).toMatchObject({
+        GEOCODING_URL: 'https://geocoder.example.org',
+        GEOCODING_EMAIL: 'ops@example.org',
+        GEOCODING_COUNTRY_CODES: ['de', 'at'],
+        GEOCODING_ENABLED: false,
+      });
+    });
+
+    it.each([
+      [{ GEOCODING_URL: 'http://geocoder.example.org' }, /GEOCODING_URL must use https/],
+      [{ GEOCODING_URL: 'not a url' }, /GEOCODING_URL must be a valid URL/],
+      [{ GEOCODING_EMAIL: 'nope' }, /GEOCODING_EMAIL/],
+      [{ GEOCODING_COUNTRY_CODES: 'germany' }, /GEOCODING_COUNTRY_CODES/],
+      [{ GEOCODING_ENABLED: 'yes' }, /GEOCODING_ENABLED/],
+    ])('rejects invalid settings %o', (overrides, message) => {
+      expect(() => validateEnv({ ...base, ...overrides })).toThrow(message);
+    });
+
+    it('allows plain http only for a local provider', () => {
+      expect(validateEnv({ ...base, GEOCODING_URL: 'http://localhost:8080' }).GEOCODING_URL).toBe('http://localhost:8080');
     });
   });
 

@@ -34,7 +34,16 @@ export interface BookingState {
   endDate: string;
   /** True once a payment for the booking has been captured. */
   paid?: boolean;
+  /** True when the booking reserves units for a home delivery order. */
+  inOrder?: boolean;
 }
+
+/** Bookings created by a delivery order are confirmed, cancelled and paid through the order. */
+export const ORDER_MANAGED_MESSAGE = {
+  cancel: 'This booking is part of a delivery order. Cancel the order instead.',
+  confirm: 'This booking is part of a delivery order. Confirm the order instead.',
+  pay: 'Delivery orders are paid on delivery.',
+} as const;
 
 export interface Actor {
   isAdmin: boolean;
@@ -54,6 +63,9 @@ export function transitionError(
   if (!STATUS_TRANSITIONS[from].includes(to)) {
     return `A ${label(from)} booking cannot be changed to ${label(to)}`;
   }
+  // Hand-over and return stay available; confirming and cancelling go through the order.
+  if (booking.inOrder && to === BookingStatus.CANCELLED) return ORDER_MANAGED_MESSAGE.cancel;
+  if (booking.inOrder && to === BookingStatus.CONFIRMED) return ORDER_MANAGED_MESSAGE.confirm;
 
   if (to === BookingStatus.CANCELLED) {
     // Customers can cancel until the day before the rental starts.
@@ -82,6 +94,8 @@ export function transitionError(
 export function canEdit(booking: BookingState, actor: Actor): boolean {
   // Changing a paid booking would change the amount already paid.
   if (booking.paid) return false;
+  // Changing one item would no longer match the order's totals.
+  if (booking.inOrder) return false;
   return EDITABLE[actor.isAdmin ? 'admin' : 'customer'].includes(booking.status);
 }
 
@@ -91,6 +105,7 @@ const PAYABLE: BookingStatus[] = [BookingStatus.PENDING, BookingStatus.CONFIRMED
 /** Returns why the booking cannot be paid online right now, or null if it can. */
 export function paymentBlocker(booking: BookingState, today: string): string | null {
   if (booking.paid) return 'This booking has already been paid';
+  if (booking.inOrder) return ORDER_MANAGED_MESSAGE.pay;
   if (!PAYABLE.includes(booking.status)) {
     return `A ${label(booking.status)} booking cannot be paid`;
   }
