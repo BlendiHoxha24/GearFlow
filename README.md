@@ -18,6 +18,7 @@ It is a TypeScript monorepo: a **React** single-page app and a **NestJS** REST A
 - [Environment variables](#environment-variables)
 - [Database and migrations](#database-and-migrations)
 - [Demo data](#demo-data)
+- [Home delivery](#home-delivery)
 - [PayPal Sandbox setup](#paypal-sandbox-setup)
 - [Demo accounts](#demo-accounts)
 - [API reference](#api-reference)
@@ -35,6 +36,7 @@ It is a TypeScript monorepo: a **React** single-page app and a **NestJS** REST A
 - **Product pages:** photo gallery, specs, daily rate and refundable deposit.
 - **Booking:** pick a date range and quantity, see live availability and a price estimate, then request the booking. The server recalculates the price and stores the daily rate at booking time.
 - **My bookings:** history with status filters, booking details with a timeline, and self-service cancellation until the day before the rental starts.
+- **Home delivery:** add several products to a delivery cart, pick one rental period, enter the delivery address (optionally pinned on an OpenStreetMap map), review subtotal, delivery fee and total, and place the order. Track it under *My orders*.
 - **PayPal checkout (Sandbox):** pay the rental total from the booking page, then get a receipt and see the payment in your payment history.
 - **Account:** registration, sign-in and sign-out with secure HTTP-only cookie sessions.
 
@@ -46,6 +48,11 @@ It is a TypeScript monorepo: a **React** single-page app and a **NestJS** REST A
   - Every booking with search and status tabs.
   - Move bookings through their lifecycle: confirm, mark as picked up, mark as returned, cancel.
   - Payment attempts are listed with their PayPal order and capture IDs.
+- **Delivery orders:**
+  - Every order with search (reference, customer, phone, city, street) and status tabs.
+  - Customer, products, address and map location, totals and history on one page.
+  - Move orders through PENDING → CONFIRMED → PREPARING → SHIPPED → DELIVERED, or cancel them.
+  - Set the delivery fee and switch delivery on or off under *Delivery*.
 - **Products:**
   - Create, edit and delete products.
   - Image upload with previews, cover selection and removal.
@@ -203,6 +210,11 @@ The API validates all variables at startup and stops with a readable message if 
 | `PAYPAL_CLIENT_SECRET` | for payments | empty | PayPal **Sandbox** REST app secret (set both or neither) |
 | `PAYPAL_BASE_URL` | | `https://api-m.sandbox.paypal.com` | Must be a PayPal Sandbox host; live URLs are refused |
 | `TRUST_PROXY` | | `0` | Number of reverse proxies in front of the API, so rate limits see real client IPs |
+| `GEOCODING_ENABLED` | | `true` | Address search for delivery. `false` keeps manual entry and the map |
+| `GEOCODING_URL` | | `https://nominatim.openstreetmap.org` | Nominatim-compatible API (https; http only for localhost) |
+| `GEOCODING_USER_AGENT` | | `GearFlow/0.1 (self-hosted equipment rental app)` | Identifies the app to the provider (required by its usage policy) |
+| `GEOCODING_EMAIL` | | empty | Contact address sent to the provider (recommended by its usage policy) |
+| `GEOCODING_COUNTRY_CODES` | | empty | Limit address search to countries, e.g. `de,at` |
 
 ### `apps/web/.env`
 
@@ -210,6 +222,10 @@ The API validates all variables at startup and stops with a readable message if 
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | `/api/v1` | API base URL used by the browser. Keep the default in development |
 | `API_PROXY_TARGET` | `http://localhost:3000` | Where the Vite dev and preview servers forward `/api` and `/uploads` |
+| `VITE_MAP_TILE_URL` | OpenStreetMap tiles | Map tiles for the delivery map |
+| `VITE_MAP_ATTRIBUTION` | © OpenStreetMap contributors | Attribution shown on the map |
+| `VITE_MAP_DEFAULT_CENTER` | `51.1657,10.4515` | Where the map opens before a pin is set (`latitude,longitude`) |
+| `VITE_MAP_DEFAULT_ZOOM` | `5` | Zoom level of that starting view |
 
 `.env` files are git-ignored. Only the `.env.example` templates, which contain no secrets, are committed.
 
@@ -247,15 +263,16 @@ DATABASE_URL=postgresql://gearflow_app:choose-a-strong-password@localhost:5432/g
 | `npm run db:migrate -- --name <change>` | After editing `schema.prisma` in development: creates a new migration and applies it |
 | `npm run db:studio` | Browse and edit data in Prisma Studio |
 
-Migrations are committed in `apps/api/prisma/migrations/`: the initial schema, and an additive one that adds the `DEMO` payment provider for [test payments](#test-payments-development-only). The initial migration was checked with `prisma migrate deploy` and a drift check (`prisma migrate diff`) against PGlite, which is real PostgreSQL compiled to WebAssembly, not a native PostgreSQL server. Both migrations have since been applied with `prisma migrate deploy` to a local native PostgreSQL 17 server.
+Migrations are committed in `apps/api/prisma/migrations/`: the initial schema, an additive one that adds the `DEMO` payment provider for [test payments](#test-payments-development-only), and an additive one for [home delivery](#home-delivery) (new tables only). The initial migration was checked with `prisma migrate deploy` and a drift check (`prisma migrate diff`) against PGlite, which is real PostgreSQL compiled to WebAssembly, not a native PostgreSQL server. All three migrations have since been applied with `prisma migrate deploy` to a local native PostgreSQL 17 server, followed by a drift check that found no difference.
 
 ### Data model
 
-`User` · `Category` · `Product` · `ProductImage` · `Booking` · `Payment` · `RevokedToken` (session IDs revoked by logout), with enums `Role`, `ProductStatus`, `BookingStatus`, `PaymentStatus` and `PaymentProvider`.
+`User` · `Category` · `Product` · `ProductImage` · `Booking` · `Payment` · `RevokedToken` (session IDs revoked by logout) · `Order` · `OrderItem` · `DeliveryAddress` · `DeliverySettings`, with enums `Role`, `ProductStatus`, `BookingStatus`, `PaymentStatus`, `PaymentProvider`, `OrderStatus` and `DeliveryPricingMode`.
 
 - **Keys and naming:** UUIDv7 primary keys, snake_case tables and columns.
 - **Types:** `timestamptz` timestamps and `DECIMAL(12,2)` money with an EUR default.
 - **Integrity:** unique emails, slugs, SKUs and PayPal order and capture IDs. Restrictive foreign keys mean a product with bookings can't be deleted.
+- **Delivery orders:** each `OrderItem` points to the `Booking` that reserves its units and stores a snapshot of the product name, SKU, daily rate and line total. CHECK constraints keep money non-negative, `total = subtotal + delivery fee`, coordinates valid (both or neither) and `DeliverySettings` to a single row.
 - **Indexes** for search, availability lookups and dashboard ranges.
 
 ## Demo data
@@ -269,6 +286,7 @@ Migrations are committed in `apps/api/prisma/migrations/`: the initial schema, a
 | Customers | 12 customer accounts on `@demo.example.com`, a domain reserved for examples |
 | Bookings | About 150, spread over the past 12 months and the coming weeks, in every status |
 | Payments | Demo payment records for paid bookings, plus a few failed, abandoned and refunded attempts |
+| Delivery | Home delivery switched on with a €15.00 fee, only if delivery isn't configured yet |
 
 ```powershell
 npm run db:migrate:deploy   # the tables must exist first
@@ -301,7 +319,7 @@ npm run db:seed:reset
 ```
 
 This removes only records marked as demo data, in one transaction:
-- demo customers (`@demo.example.com`), their bookings and those bookings' payments;
+- demo customers (`@demo.example.com`), their delivery orders, their bookings and those bookings' payments;
 - products whose SKU starts with `GF-DEMO-`, with their images;
 - demo categories that are still exactly as seeded and now empty.
 
@@ -317,6 +335,52 @@ To wipe the **whole** local database instead, including your own accounts, use `
 ### Images
 
 Product photos are freely licensed images from Wikimedia Commons, loaded from Wikimedia's servers, so they need an internet connection. Some show a closely related model or a generic item of the same type, and their alt text says what is actually shown. Authors and licences are listed in [docs/IMAGE_CREDITS.md](docs/IMAGE_CREDITS.md). Admins can replace any photo by uploading their own.
+
+## Home delivery
+
+Customers can rent several products for one period and have them delivered:
+
+1. **Delivery cart:** add products from their pages (*Add to delivery cart*), change quantities or remove them, and choose the delivery date and last rental day. The cart is kept in the browser (product IDs and quantities only).
+2. **Checkout** (signed in):
+   - Enter name, phone, city, street, house number, and optionally the apartment and instructions.
+   - Optionally place a pin: search for an address, use the current location (only when you click the button), or click and drag on the map.
+   - Review the products subtotal, delivery fee and total, then place the order. You pay on delivery.
+3. **My orders:** status, items, delivery address and progress for each order. Customers only ever see their own orders.
+
+### How orders work
+
+- **Each item reserves stock through a regular booking,** so availability, per-day stock limits and daily-rate pricing are shared with pick-up bookings. Those bookings are confirmed, cancelled and paid through the order, not one by one.
+- **The server sets every price:** it recalculates prices, availability and the delivery fee inside one database transaction, with the products locked. Any price or total sent by the browser is rejected.
+- **Duplicate submissions are prevented:** each checkout sends an idempotency key, so a double click or a retry after a network error returns the order that was already created.
+- **Status changes (admins):**
+  - PENDING → CONFIRMED → PREPARING → SHIPPED → DELIVERED, or CANCELLED before shipping.
+  - Confirming confirms the bookings.
+  - Cancelling releases the units.
+  - Delivering on or after the first rental day marks the equipment as handed over.
+
+### Setting the delivery fee
+
+Open **Admin → Delivery**, switch *Offer home delivery* on and set the fee per order. Delivery stays off until this is saved. `npm run db:seed` sets it to on with €15.00 if nothing is configured yet. The fee is fixed per order today; the pricing code is built so distance-based pricing can be added as another strategy.
+
+### Maps and address search
+
+- **Maps:** Leaflet with OpenStreetMap tiles (`VITE_MAP_*` to change provider).
+- **Address search and pin lookup:** a Nominatim-compatible API, called through the GearFlow API so its [usage policy](https://operations.osmfoundation.org/policies/nominatim/) is respected:
+  - an identifying User-Agent and optional contact email (`GEOCODING_*`);
+  - at most one request per second across all users;
+  - results cached for 24 hours;
+  - searches only when the customer clicks *Search*.
+- **Manual entry always works:** a pin is never required, and address search can be switched off with `GEOCODING_ENABLED=false`.
+
+### After updating
+
+Apply the new migration, then restart the API:
+
+```powershell
+npm run db:migrate:deploy
+```
+
+It only adds tables and enums; existing data is untouched.
 
 ## PayPal Sandbox setup
 
@@ -414,6 +478,22 @@ Base URL: `http://localhost:3000/api/v1`.
 | PATCH | `/bookings/:id` | Owner or admin | Dates, quantity, notes. `status` is admin-only |
 | PATCH | `/bookings/:id/cancel` | Owner or admin | Cancel (customers: before the start date, unpaid only) |
 
+### Delivery orders
+
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| POST | `/orders/quote` | Public | `{ items: [{ productId, quantity }], startDate, endDate }` → server prices, availability per item, delivery fee, total |
+| POST | `/orders` | Signed in | `{ idempotencyKey, items, startDate, endDate, delivery: { firstName, lastName, phone, city, street, houseNumber, apartment?, instructions?, latitude?, longitude? } }` |
+| GET | `/orders` | Signed in | Own orders (admins: all). `?status&q&sort&page&pageSize` |
+| GET | `/orders/:id` | Owner or admin | Items, address, totals, timestamps. Admins also get `allowedTransitions` |
+| PATCH | `/orders/:id/status` | Admin | `{ status }`, following the order lifecycle |
+| GET | `/delivery/settings` | Public | `{ enabled, pricingMode, fixedFee, currency }` |
+| PUT | `/delivery/settings` | Admin | `{ enabled, fixedFee }` |
+| GET | `/geocoding/search` | Signed in | `?q=` → up to 5 addresses with coordinates |
+| GET | `/geocoding/reverse` | Signed in | `?latitude&longitude` → the address at a pin |
+
+Customers get `404` for other customers' orders. The routes follow the existing convention, so admins use the same `/orders` routes with wider access instead of separate `/admin/...` paths.
+
 ### Payments
 
 | Method | Path | Access | Description |
@@ -467,9 +547,9 @@ Run from the repository root:
 
 | Suite | Tests | Covers |
 | --- | --- | --- |
-| API unit (Vitest) | 289 | Services, guards, session revocation, DTO validation, booking calculations, availability, status transitions, PayPal client and payment flows, test payments and their production lock, dashboard queries, env validation, demo booking planner |
-| API end-to-end (Supertest) | 38 | Routing, authentication on every protected route, validation, cookies, CORS, security headers, upload path safety |
-| Web (Vitest + Testing Library) | 140 | Forms and validation, route guards, catalogue filters, booking form, PayPal button flow, test payment option and labels, payment pages, admin pages, dashboard, error page |
+| API unit (Vitest) | 406 | Services, guards, session revocation, DTO validation, booking calculations, availability, status transitions, PayPal client and payment flows, test payments and their production lock, delivery orders (pricing, creation, idempotency, ownership, status rules), address validation, geocoding policy, dashboard queries, env validation, demo booking planner |
+| API end-to-end (Supertest) | 46 | Routing, authentication on every protected route, validation, cookies, CORS, security headers, upload path safety |
+| Web (Vitest + Testing Library) | 184 | Forms and validation, route guards, catalogue filters, booking form, PayPal button flow, test payment option and labels, delivery cart, checkout (validation, map pin, address search, retries), order pages, admin order management and delivery settings, payment pages, admin pages, dashboard, error page |
 
 What the tests do and don't prove:
 - **Doubles:** unit tests replace the database and PayPal with test doubles. They check logic and the exact queries and requests sent, not a live database or PayPal.
@@ -480,7 +560,13 @@ What the tests do and don't prove:
   - **Development:** the payment and the booking confirmation were stored correctly, and repeat, foreign and anonymous payments were refused.
   - **Dashboard:** revenue excluded the test payment.
   - **Other environments:** production (including override attempts), `test` and an unset `NODE_ENV` refused test payments and wrote nothing.
-- **Not yet verified:** the full app on a native PostgreSQL server, the web UI against real data, and every PayPal Sandbox step. See [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
+- **Home delivery (one-off run, not part of the suites):** the built API was driven over HTTP against a migrated PGlite database, with a local stand-in for the geocoding provider, and passed 48 of 48 checks:
+  - **Orders:** server-side totals, persistence of the address, coordinates and item snapshots, idempotent and simultaneous submissions, refused overbooking and client-sent prices.
+  - **Access:** ownership (`404`), admin-only status changes and settings (`403`).
+  - **Lifecycle:** status transitions kept the bookings in step (confirm, cancel releases units, delivery hands over), and delivery could be switched off.
+  - **Geocoding policy:** identifying User-Agent and caching.
+  - **Other:** rate limiting, and the demo reset with orders present.
+- **Not yet verified:** the delivery screens in a real browser (they are covered by component tests with the map stubbed), the full app on a native PostgreSQL server, the web UI against real data, and every PayPal Sandbox step. See [docs/LOCAL_VERIFICATION.md](docs/LOCAL_VERIFICATION.md).
 
 ## Security
 
@@ -492,11 +578,11 @@ What the tests do and don't prove:
 - **Authorization:**
   - Routes are protected by default.
   - Admin endpoints use `@Roles(ADMIN)`.
-  - Customers only ever see their own bookings and payments; other customers' records return `404`.
+  - Customers only ever see their own bookings, payments and orders; other customers' records return `404`.
 - **Validation:** strict DTOs reject unknown fields (for example `role`, prices, `currency`). IDs are checked as UUIDs, and referenced records must exist.
 - **Uploads:** the file type is detected from content (magic bytes), not the filename or MIME type. Files get server-generated names and size and count limits. Path traversal is blocked.
 - **Payments:** amounts always come from the database. Orders are re-verified with PayPal before capture, idempotency keys are used, and duplicate captures are prevented. Sandbox-only base URL.
-- **Hardening:** Helmet headers, a CORS allow-list with credentials, rate limiting (10/min on login/register, 20/min on bookings and payments), and safe error responses with no SQL or stack traces.
+- **Hardening:** Helmet headers, a CORS allow-list with credentials, rate limiting (10/min on login/register and on placing orders, 20/min on bookings, payments and address search), and safe error responses with no SQL or stack traces.
 - **Secrets:** only `.env.example` templates are committed. The API refuses to start without a strong `JWT_SECRET`.
 
 ## Limitations
@@ -513,6 +599,12 @@ What the tests do and don't prove:
   - **Exposure:** they affect the development tooling only. `effect` isn't in the API's runtime dependency tree and only processes your own `prisma.config.ts`.
   - **No clean fix:** npm offers no fix other than downgrading to Prisma 6, and an `overrides` pin can't be applied reliably in this workspace layout.
   - **Action:** update Prisma when a release ships a patched `effect`.
+- **Home delivery:**
+  - Orders are paid on delivery; there's no online payment for orders yet.
+  - Customers can't cancel or change an order themselves; the rental team does.
+  - Fixed delivery fee only; no delivery areas or distance-based pricing yet.
+  - No courier tracking.
+  - OpenStreetMap's public tile and Nominatim servers are meant for light use; for real traffic, configure your own provider (`VITE_MAP_TILE_URL`, `GEOCODING_URL`).
 - **No email:** no email verification, password reset or notifications.
 - **Single instance:**
   - Images are stored on the local disk, and rate limits are kept in memory.

@@ -46,6 +46,8 @@ The API refuses to start with unsafe settings, so these must be configured on th
 | `DATABASE_POOL_MAX` | small, for example `3`–`5`, within the free database's connection limit |
 | `APP_TIMEZONE` | your business time zone |
 | `PAYPAL_*` | Sandbox credentials (optional) |
+| `GEOCODING_EMAIL` | a contact address for the address-search provider (recommended by its usage policy) |
+| `GEOCODING_URL`, `VITE_MAP_TILE_URL` | your own geocoding and map tile providers for real traffic (the public OpenStreetMap servers are meant for light use) |
 
 ### 4. Migrations must run on deploy
 
