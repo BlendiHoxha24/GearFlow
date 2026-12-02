@@ -10,6 +10,8 @@ export default defineConfig({
   schema: 'prisma/schema.prisma',
   migrations: {
     path: 'prisma/migrations',
+    // Demo data (`npm run db:seed`). Only adds records marked as demo data; see prisma/seed.ts.
+    seed: 'tsx prisma/seed.ts',
   },
   ...(databaseUrl ? { datasource: { url: databaseUrl } } : {}),
 });

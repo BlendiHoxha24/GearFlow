@@ -27,6 +27,8 @@
     "db:migrate:deploy": "npm run prisma:migrate:deploy -w @gearflow/api",
     "db:migrate:status": "npm run prisma:migrate:status -w @gearflow/api",
     "db:migrate:reset": "npm run prisma:migrate:reset -w @gearflow/api",
+    "db:seed": "npm run prisma:seed -w @gearflow/api",
+    "db:seed:reset": "npm run prisma:seed:reset -w @gearflow/api",
     "db:studio": "npm run prisma:studio -w @gearflow/api"
   },
   "devDependencies": {
