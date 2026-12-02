@@ -5,7 +5,7 @@ GearFlow's public demo runs on three free services:
 | Part | Service | Configured by |
 | --- | --- | --- |
 | Web app (React, static) | **Netlify**: `https://geerflow.netlify.app` | [`netlify.toml`](../netlify.toml) |
-| API (NestJS) | **Render** free web service: `https://gearflow-api.onrender.com` | [`render.yaml`](../render.yaml) (Blueprint) |
+| API (NestJS) | **Render** free web service: `https://gearflow-y6tp.onrender.com` | [`render.yaml`](../render.yaml) (Blueprint) |
 | PostgreSQL | **Neon** free project | connection string in Render |
 
 > Free tiers change often. Check each provider's current pricing page before relying on the limits mentioned here.
