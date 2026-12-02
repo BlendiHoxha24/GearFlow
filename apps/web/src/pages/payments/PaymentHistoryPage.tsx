@@ -7,7 +7,7 @@ import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatDateTime } from '../../lib/dates'
 import { formatPrice } from '../../lib/format'
-import { PaymentStatusBadge } from '../../payments/components/PaymentStatusBadge'
+import { PaymentStatusBadge, TestPaymentBadge } from '../../payments/components/PaymentStatusBadge'
 import { listPayments } from '../../payments/payments-api'
 
 const PAGE_SIZE = 10
@@ -66,6 +66,7 @@ export function PaymentHistoryPage() {
                           <span className="font-semibold text-navy-900 tabular-nums">
                             {formatPrice(payment.amount, payment.currency)}
                           </span>
+                          {payment.provider === 'DEMO' && <TestPaymentBadge />}
                           <PaymentStatusBadge status={payment.status} />
                         </div>
                       </Link>

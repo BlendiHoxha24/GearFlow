@@ -49,6 +49,7 @@ export function bookingFixture(overrides: Partial<Booking> = {}): Booking {
     },
     customer: { id: 'user-1', email: 'ada@example.com', firstName: 'Ada', lastName: 'Lovelace' },
     paymentStatus: 'UNPAID',
+    paidWithTestPayment: false,
     payments: [],
     permissions: { cancel: true, edit: true, pay: false, transitions: [] },
     ...overrides,

@@ -13,6 +13,18 @@ const STYLES: Record<AnyStatus, { label: string; badge: string; dot: string }> =
   REFUNDED: { label: 'Refunded', badge: 'bg-sky-50 text-sky-800 ring-sky-200', dot: 'bg-sky-500' },
 }
 
+/** Shown wherever a simulated payment appears. */
+export const TEST_PAYMENT_LABEL = 'TEST PAYMENT – NO REAL MONEY'
+
+/** Marks simulated development payments so they can't be mistaken for real ones. */
+export function TestPaymentBadge() {
+  return (
+    <span className="inline-flex items-center rounded-full border border-dashed border-amber-500 bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold tracking-wide whitespace-nowrap text-amber-900 uppercase">
+      {TEST_PAYMENT_LABEL}
+    </span>
+  )
+}
+
 export function PaymentStatusBadge({ status }: { status: AnyStatus }) {
   const style = STYLES[status]
   return (

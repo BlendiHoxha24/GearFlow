@@ -45,7 +45,7 @@ function Shell({ children }: { children: ReactNode }) {
   )
 }
 
-/** Shown after a successful PayPal capture. Status comes from the API, not the URL. */
+/** Shown after a successful PayPal capture or test payment. Status comes from the API, not the URL. */
 export function PaymentSuccessPage() {
   return (
     <Shell>
@@ -60,9 +60,13 @@ export function PaymentSuccessPage() {
                       <path strokeLinecap="round" strokeLinejoin="round" d="m5 12.5 4.5 4.5L19 7.5" />
                     </svg>
                   </span>
-                  <h1 className="mt-6 text-3xl font-semibold tracking-tight text-navy-900">Payment successful</h1>
+                  <h1 className="mt-6 text-3xl font-semibold tracking-tight text-navy-900">
+                    {payment.provider === 'DEMO' ? 'Test payment successful' : 'Payment successful'}
+                  </h1>
                   <p className="mx-auto mt-3 max-w-md text-navy-500">
-                    Your booking {payment.booking.reference} is paid and confirmed.
+                    {payment.provider === 'DEMO'
+                      ? `Your booking ${payment.booking.reference} is confirmed. This was a test payment: no real money was charged.`
+                      : `Your booking ${payment.booking.reference} is paid and confirmed.`}
                   </p>
                 </>
               ) : (

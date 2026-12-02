@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { formatDateTime, formatDay } from '../../lib/dates'
 import { formatPrice } from '../../lib/format'
 import type { Payment } from '../types'
-import { PaymentStatusBadge } from './PaymentStatusBadge'
+import { PaymentStatusBadge, TEST_PAYMENT_LABEL, TestPaymentBadge } from './PaymentStatusBadge'
 
 const STATUS_TEXT: Record<Payment['status'], string> = {
   COMPLETED: 'Payment received. Thank you!',
@@ -13,11 +13,12 @@ const STATUS_TEXT: Record<Payment['status'], string> = {
 }
 
 export function PaymentReceipt({ payment }: { payment: Payment }) {
+  const test = payment.provider === 'DEMO'
   const rows: Array<[string, string]> = [
     ['Booking', payment.booking.reference],
     ['Equipment', payment.booking.product.name],
     ['Rental period', `${formatDay(payment.booking.startDate)} – ${formatDay(payment.booking.endDate)}`],
-    ['Method', 'PayPal (Sandbox)'],
+    ['Method', test ? 'Test payment (simulated, no PayPal)' : 'PayPal (Sandbox)'],
     ...(payment.paidAt ? [['Paid on', formatDateTime(payment.paidAt)] as [string, string]] : []),
     ...(payment.providerCaptureId ? [['Transaction ID', payment.providerCaptureId] as [string, string]] : []),
     ...(payment.providerOrderId ? [['PayPal order', payment.providerOrderId] as [string, string]] : []),
@@ -31,13 +32,26 @@ export function PaymentReceipt({ payment }: { payment: Payment }) {
           <p className="mt-1 text-3xl font-semibold text-navy-900 tabular-nums">
             {formatPrice(payment.amount, payment.currency)}
           </p>
-          <p className="mt-2 text-sm text-navy-600">{STATUS_TEXT[payment.status]}</p>
+          <p className="mt-2 text-sm text-navy-600">
+            {test && payment.status === 'COMPLETED'
+              ? 'Test payment recorded. No real money was charged.'
+              : STATUS_TEXT[payment.status]}
+          </p>
           {payment.failureReason && payment.status !== 'COMPLETED' && (
             <p className="mt-1 text-xs text-navy-500">{payment.failureReason}</p>
           )}
         </div>
-        <PaymentStatusBadge status={payment.status} />
+        <div className="flex flex-col items-end gap-2">
+          <PaymentStatusBadge status={payment.status} />
+          {test && <TestPaymentBadge />}
+        </div>
       </div>
+      {test && (
+        <p role="note" className="border-b border-amber-200 bg-amber-50 px-6 py-3 text-sm text-amber-900">
+          <strong className="font-bold">{TEST_PAYMENT_LABEL}.</strong> This payment was simulated in
+          development mode. PayPal was not contacted and nothing was charged.
+        </p>
+      )}
       <dl className="divide-y divide-navy-50 text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="flex justify-between gap-4 px-6 py-3">

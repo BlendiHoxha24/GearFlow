@@ -1,7 +1,7 @@
 import { Link, useSearchParams } from 'react-router'
 import { listBookings } from '../../bookings/bookings-api'
 import { BookingStatusBadge } from '../../bookings/components/BookingStatusBadge'
-import { PaymentStatusBadge } from '../../payments/components/PaymentStatusBadge'
+import { PaymentStatusBadge, TestPaymentBadge } from '../../payments/components/PaymentStatusBadge'
 import { StatusTabs } from '../../bookings/components/StatusTabs'
 import { isBookingStatus } from '../../bookings/status'
 import type { BookingQuery } from '../../bookings/types'
@@ -137,6 +137,7 @@ export function AdminBookingsPage() {
                         <div className="flex flex-col items-start gap-1">
                           <BookingStatusBadge status={booking.status} />
                           <PaymentStatusBadge status={booking.paymentStatus} />
+                          {booking.paidWithTestPayment && <TestPaymentBadge />}
                         </div>
                       </td>
                     </tr>

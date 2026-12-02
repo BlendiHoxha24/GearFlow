@@ -11,6 +11,8 @@ export interface DashboardSummary {
   range: DashboardRange
   currency: string
   revenue: { total: string; payments: number; averagePayment: string }
+  /** Simulated test payments in the range; never part of revenue. */
+  testPayments: { total: string; payments: number }
   bookings: { total: number; byStatus: Record<BookingStatus, number> }
   customers: { total: number; newInRange: number }
   products: { total: number; active: number }
@@ -28,6 +30,8 @@ export interface RecentBooking {
   reference: string
   status: BookingStatus
   paymentStatus: BookingPaymentStatus
+  /** Paid with a simulated test payment: no real money. */
+  paidWithTestPayment: boolean
   startDate: string
   endDate: string
   quantity: number

@@ -22,6 +22,11 @@ export function cancelPayPalOrder(orderId: string) {
   return apiRequest<Payment>('/payments/paypal/cancel-order', { method: 'POST', body: { orderId } })
 }
 
+/** Development only: records a simulated payment. No PayPal, no real money. */
+export function completeTestPayment(bookingId: string) {
+  return apiRequest<Payment>('/payments/demo/complete', { method: 'POST', body: { bookingId } })
+}
+
 export function getPayment(paymentId: string, signal?: AbortSignal) {
   return apiRequest<Payment>(`/payments/${encodeURIComponent(paymentId)}`, { signal })
 }

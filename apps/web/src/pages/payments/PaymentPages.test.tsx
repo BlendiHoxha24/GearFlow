@@ -29,6 +29,15 @@ const payment = (status: string) => ({
   },
 })
 
+const testPayment = () => ({
+  ...payment('COMPLETED'),
+  id: 'pay-demo',
+  provider: 'DEMO',
+  testPayment: true,
+  providerOrderId: null,
+  providerCaptureId: null,
+})
+
 const auth = createAuthValue({ status: 'authenticated', user: testUser })
 
 describe('payment pages', () => {
@@ -55,6 +64,34 @@ describe('payment pages', () => {
 
     expect(await screen.findByText('Payment not completed')).toBeInTheDocument()
     expect(screen.getByText('This payment was cancelled. No money was taken.')).toBeInTheDocument()
+  })
+
+  it('labels a simulated test payment everywhere on the success page', async () => {
+    mockFetch({ 'GET /api/v1/payments/pay-demo': () => json(200, testPayment()) })
+    renderWithAuth([{ path: '/payments/:id/success', element: <PaymentSuccessPage /> }], auth, [
+      '/payments/pay-demo/success',
+    ])
+
+    expect(await screen.findByText('Test payment successful')).toBeInTheDocument()
+    expect(screen.queryByText('Payment successful')).not.toBeInTheDocument()
+    expect(screen.getByText(/no real money was charged/i, { selector: 'h1 + p' })).toBeInTheDocument()
+    expect(screen.getByText('Test payment (simulated, no PayPal)')).toBeInTheDocument()
+    expect(screen.getAllByText(/TEST PAYMENT – NO REAL MONEY/).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('marks test payments in the payment history', async () => {
+    mockFetch({
+      'GET /api/v1/payments': () =>
+        json(200, {
+          items: [payment('COMPLETED'), testPayment()],
+          meta: { page: 1, pageSize: 10, total: 2, totalPages: 1 },
+        }),
+    })
+    renderWithAuth([{ path: '/account/payments', element: <PaymentHistoryPage /> }], auth, ['/account/payments'])
+
+    expect(await screen.findAllByText('Canon EOS R5')).toHaveLength(2)
+    // Only the simulated payment carries the label.
+    expect(screen.getAllByText('TEST PAYMENT – NO REAL MONEY')).toHaveLength(1)
   })
 
   it('shows not found for payments the user cannot access', async () => {

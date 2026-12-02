@@ -34,6 +34,8 @@ export interface Booking {
   }
   customer: { id: string; email: string; firstName: string; lastName: string }
   paymentStatus: BookingPaymentStatus
+  /** Paid with a simulated test payment (development only): no real money. */
+  paidWithTestPayment: boolean
   /** Payment attempts, newest first. */
   payments: BookingPayment[]
   /** Actions the current viewer may take (decided by the server). */
@@ -52,7 +54,7 @@ export interface BookingPayment {
   status: PaymentStatus
   amount: string
   currency: string
-  provider: 'PAYPAL'
+  provider: 'PAYPAL' | 'DEMO'
   providerOrderId: string | null
   providerCaptureId: string | null
   failureReason: string | null

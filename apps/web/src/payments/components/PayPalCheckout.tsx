@@ -24,6 +24,8 @@ export function PayPalCheckout({ booking, onPaymentChange }: { booking: Booking;
   }
   if (!config.data) return <Skeleton className="h-12 rounded-xl" />
   if (!config.data.enabled || !config.data.clientId) {
+    // Development without PayPal credentials: the test payment option is shown instead.
+    if (config.data.demoPayments) return null
     return (
       <p className="rounded-xl bg-sand-100 px-4 py-3 text-sm text-navy-600">
         Online payment is not available at the moment. The rental team can help you pay another way.

@@ -3,7 +3,7 @@ import { ProductImage } from '../../catalog/components/ProductImage'
 import { formatDayRange } from '../../lib/dates'
 import { formatPrice } from '../../lib/format'
 import type { Booking } from '../types'
-import { PaymentStatusBadge } from '../../payments/components/PaymentStatusBadge'
+import { PaymentStatusBadge, TestPaymentBadge } from '../../payments/components/PaymentStatusBadge'
 import { BookingStatusBadge } from './BookingStatusBadge'
 
 export function BookingListItem({ booking }: { booking: Booking }) {
@@ -22,6 +22,7 @@ export function BookingListItem({ booking }: { booking: Booking }) {
           <p className="truncate font-semibold text-navy-900">{booking.product.name}</p>
           <BookingStatusBadge status={booking.status} />
           {booking.paymentStatus === 'PAID' && <PaymentStatusBadge status="PAID" />}
+          {booking.paidWithTestPayment && <TestPaymentBadge />}
         </div>
         <p className="mt-1 text-sm text-navy-600">
           {formatDayRange(booking.startDate, booking.endDate)} · {booking.days}{' '}

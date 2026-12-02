@@ -18,6 +18,7 @@ import {
 import { rangeFromParams, rangeToParams } from '../../dashboard/range'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { formatCount, formatPrice } from '../../lib/format'
+import { TEST_PAYMENT_LABEL } from '../../payments/components/PaymentStatusBadge'
 
 const RECENT_PAGE_SIZE = 8
 const TOP_PAGE_SIZE = 6
@@ -78,6 +79,15 @@ export function DashboardPage() {
       ) : (
         <div className={summary.loading ? 'opacity-50 transition-opacity' : ''} aria-busy={summary.loading}>
           <StatTiles summary={summary.data} />
+          {summary.data.testPayments.payments > 0 && (
+            <p role="note" className="mt-3 rounded-xl border border-dashed border-amber-400 bg-amber-50 px-4 py-2 text-sm text-amber-900">
+              <strong className="font-bold">{TEST_PAYMENT_LABEL}:</strong>{' '}
+              {summary.data.testPayments.payments}{' '}
+              {summary.data.testPayments.payments === 1 ? 'test payment' : 'test payments'} (
+              {formatPrice(summary.data.testPayments.total, summary.data.currency)}) in this period{' '}
+              {summary.data.testPayments.payments === 1 ? 'is' : 'are'} excluded from revenue.
+            </p>
+          )}
         </div>
       )}
 

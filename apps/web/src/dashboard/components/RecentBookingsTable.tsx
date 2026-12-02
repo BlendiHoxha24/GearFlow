@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { BookingStatusBadge } from '../../bookings/components/BookingStatusBadge'
 import { formatDayRange } from '../../lib/dates'
 import { formatPrice } from '../../lib/format'
-import { PaymentStatusBadge } from '../../payments/components/PaymentStatusBadge'
+import { PaymentStatusBadge, TestPaymentBadge } from '../../payments/components/PaymentStatusBadge'
 import type { RecentBooking } from '../types'
 
 export function RecentBookingsTable({ items }: { items: RecentBooking[] }) {
@@ -47,6 +47,7 @@ export function RecentBookingsTable({ items }: { items: RecentBooking[] }) {
                 <div className="flex flex-wrap gap-1">
                   <BookingStatusBadge status={booking.status} />
                   {booking.paymentStatus === 'PAID' && <PaymentStatusBadge status="PAID" />}
+                  {booking.paidWithTestPayment && <TestPaymentBadge />}
                 </div>
               </td>
             </tr>

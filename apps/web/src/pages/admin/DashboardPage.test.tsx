@@ -10,6 +10,7 @@ const summary = {
   range,
   currency: 'EUR',
   revenue: { total: '12340.50', payments: 42, averagePayment: '293.82' },
+  testPayments: { total: '0.00', payments: 0 },
   bookings: { total: 57, byStatus: { PENDING: 6, CONFIRMED: 20, ACTIVE: 3, COMPLETED: 24, CANCELLED: 4 } },
   customers: { total: 130, newInRange: 18 },
   products: { total: 25, active: 22 },
@@ -104,6 +105,25 @@ describe('DashboardPage', () => {
     expect(screen.getByText('130')).toBeInTheDocument()
     expect(screen.getByText('+18 new in this period')).toBeInTheDocument()
     expect(screen.getByText('22 active · 3 inactive')).toBeInTheDocument()
+  })
+
+  it('notes that test payments are excluded from revenue', async () => {
+    routes({
+      'GET /api/v1/dashboard/summary': () =>
+        json(200, { ...summary, testPayments: { total: '153.00', payments: 2 } }),
+    })
+    renderDashboard()
+
+    const note = await screen.findByRole('note')
+    expect(note).toHaveTextContent('TEST PAYMENT – NO REAL MONEY')
+    expect(note).toHaveTextContent(/2 test payments \(€153\.00\) in this period are excluded from revenue/)
+  })
+
+  it('shows no test payment note when there are none', async () => {
+    routes()
+    renderDashboard()
+    await screen.findByText(/42 completed payments/)
+    expect(screen.queryByText(/test payments?/)).not.toBeInTheDocument()
   })
 
   it('requests every widget with the same date range', async () => {
