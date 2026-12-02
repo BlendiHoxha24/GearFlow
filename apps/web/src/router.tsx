@@ -4,6 +4,10 @@ import { AccountPage } from './pages/AccountPage'
 import { BookingConfirmationPage } from './pages/bookings/BookingConfirmationPage'
 import { BookingDetailsPage } from './pages/bookings/BookingDetailsPage'
 import { MyBookingsPage } from './pages/bookings/MyBookingsPage'
+import { CartPage } from './pages/orders/CartPage'
+import { CheckoutPage } from './pages/orders/CheckoutPage'
+import { MyOrdersPage } from './pages/orders/MyOrdersPage'
+import { OrderDetailsPage } from './pages/orders/OrderDetailsPage'
 import { EquipmentPage } from './pages/EquipmentPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -45,6 +49,18 @@ const admin = {
     import('./pages/admin/AdminBookingDetailsPage').then((m) => ({
       Component: m.AdminBookingDetailsPage,
     })),
+  orders: () =>
+    import('./pages/admin/AdminOrdersPage').then((m) => ({
+      Component: m.AdminOrdersPage,
+    })),
+  orderDetails: () =>
+    import('./pages/admin/AdminOrderDetailsPage').then((m) => ({
+      Component: m.AdminOrderDetailsPage,
+    })),
+  delivery: () =>
+    import('./pages/admin/AdminDeliverySettingsPage').then((m) => ({
+      Component: m.AdminDeliverySettingsPage,
+    })),
 }
 
 export const router = createBrowserRouter([
@@ -55,6 +71,8 @@ export const router = createBrowserRouter([
       { path: '/', element: <HomePage /> },
       { path: '/equipment', element: <EquipmentPage /> },
       { path: '/equipment/:id', element: <ProductDetailsPage /> },
+      // The delivery cart works signed out; checkout asks to sign in.
+      { path: '/cart', element: <CartPage /> },
       {
         // Only for signed-out visitors; signed-in users are sent on to their account.
         element: <GuestRoute />,
@@ -77,6 +95,9 @@ export const router = createBrowserRouter([
           { path: '/account/payments', element: <PaymentHistoryPage /> },
           { path: '/payments/:id', element: <PaymentDetailsPage /> },
           { path: '/payments/:id/success', element: <PaymentSuccessPage /> },
+          { path: '/checkout', element: <CheckoutPage /> },
+          { path: '/orders', element: <MyOrdersPage /> },
+          { path: '/orders/:id', element: <OrderDetailsPage /> },
         ],
       },
       {
@@ -95,6 +116,9 @@ export const router = createBrowserRouter([
               { path: 'categories', lazy: admin.categories },
               { path: 'bookings', lazy: admin.bookings },
               { path: 'bookings/:id', lazy: admin.bookingDetails },
+              { path: 'orders', lazy: admin.orders },
+              { path: 'orders/:id', lazy: admin.orderDetails },
+              { path: 'delivery', lazy: admin.delivery },
             ],
           },
         ],

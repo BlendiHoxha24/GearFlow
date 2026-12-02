@@ -36,6 +36,8 @@ export interface Booking {
   paymentStatus: BookingPaymentStatus
   /** Paid with a simulated test payment (development only): no real money. */
   paidWithTestPayment: boolean
+  /** The home delivery order this booking belongs to; such bookings are managed through the order. */
+  order: { id: string; reference: string } | null
   /** Payment attempts, newest first. */
   payments: BookingPayment[]
   /** Actions the current viewer may take (decided by the server). */

@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useAuth } from '../auth/useAuth'
+import { cartCount, useCart } from '../cart/cart-store'
 import { Logo } from './Logo'
 
 const navLink =
@@ -7,6 +8,7 @@ const navLink =
 
 export function SiteHeader({ showSectionLinks = false }: { showSectionLinks?: boolean }) {
   const auth = useAuth()
+  const items = cartCount(useCart())
 
   return (
     <header className="sticky top-0 z-20 border-b border-navy-900/5 bg-sand-50/80 backdrop-blur-md">
@@ -29,6 +31,25 @@ export function SiteHeader({ showSectionLinks = false }: { showSectionLinks?: bo
               My bookings
             </Link>
           )}
+          {auth.status === 'authenticated' && (
+            <Link to="/orders" className={`hidden md:inline-block ${navLink}`}>
+              My orders
+            </Link>
+          )}
+          <Link
+            to="/cart"
+            className={`relative inline-flex items-center ${navLink}`}
+            aria-label={items ? `Delivery cart, ${items} ${items === 1 ? 'item' : 'items'}` : 'Delivery cart'}
+          >
+            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 4h2l2.4 10.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6.2M9 20h.01M17 20h.01" />
+            </svg>
+            {items > 0 && (
+              <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 flex min-w-4.5 items-center justify-center rounded-full bg-forest-600 px-1 text-[10px] leading-4.5 font-semibold text-white">
+                {items > 99 ? '99+' : items}
+              </span>
+            )}
+          </Link>
           {auth.status === 'authenticated' && auth.user.role === 'ADMIN' && (
             <Link to="/admin" className={navLink}>
               Admin

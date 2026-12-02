@@ -115,6 +115,17 @@ export function AccountPage() {
           </Link>
 
           <Link
+            to="/orders"
+            className="mt-3 flex items-center justify-between rounded-2xl border border-navy-100 bg-white px-6 py-5 shadow-[0_1px_2px_rgba(11,26,44,0.04)] transition hover:border-navy-200 hover:bg-sand-50"
+          >
+            <span>
+              <span className="block font-semibold text-navy-900">My delivery orders</span>
+              <span className="block text-sm text-navy-500">Track your home delivery orders</span>
+            </span>
+            <span aria-hidden="true" className="text-navy-400">→</span>
+          </Link>
+
+          <Link
             to="/account/payments"
             className="mt-3 flex items-center justify-between rounded-2xl border border-navy-100 bg-white px-6 py-5 shadow-[0_1px_2px_rgba(11,26,44,0.04)] transition hover:border-navy-200 hover:bg-sand-50"
           >

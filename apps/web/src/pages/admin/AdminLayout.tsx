@@ -12,8 +12,10 @@ const icon = (d: string) => (
 const NAV: Array<{ to: string; label: string; icon: ReactNode; end?: boolean }> = [
   { to: '/admin', label: 'Dashboard', end: true, icon: icon('M4 13h6V4H4v9Zm10 7h6v-9h-6v9ZM4 20h6v-4H4v4Zm10-16v4h6V4h-6Z') },
   { to: '/admin/bookings', label: 'Bookings', icon: icon('M7 3v3m10-3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z') },
+  { to: '/admin/orders', label: 'Orders', icon: icon('M3 7h11v9H3V7Zm11 3h4l3 3v3h-7v-6ZM7 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z') },
   { to: '/admin/products', label: 'Products', icon: icon('M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Zm0 0 8 4.5m0 0 8-4.5M12 12v9') },
   { to: '/admin/categories', label: 'Categories', icon: icon('M4 6h16M4 12h16M4 18h10') },
+  { to: '/admin/delivery', label: 'Delivery', icon: icon('M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21Zm0-9a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z') },
 ]
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {

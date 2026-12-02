@@ -91,6 +91,19 @@ export function BookingDetailsView({ booking, admin = false, onChange, onReload 
             />
           </dl>
 
+          {booking.order && (
+            <div className="mt-6 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
+              This booking is part of home delivery order{' '}
+              <Link
+                to={admin ? `/admin/orders/${booking.order.id}` : `/orders/${booking.order.id}`}
+                className="font-mono font-semibold underline underline-offset-2"
+              >
+                {booking.order.reference}
+              </Link>
+              . It is confirmed, cancelled and paid through the order.
+            </div>
+          )}
+
           {booking.notes && (
             <div className="mt-6 rounded-xl bg-sand-100 p-4">
               <p className="text-xs font-medium text-navy-500">Notes</p>

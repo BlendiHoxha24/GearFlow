@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { BookingForm } from '../bookings/components/BookingForm'
+import { AddToCart } from '../cart/components/AddToCart'
 import { getProduct } from '../catalog/catalog-api'
 import { ProductImage } from '../catalog/components/ProductImage'
 import { StatusBadge } from '../catalog/components/StatusBadge'
@@ -140,6 +141,11 @@ function ProductDetails({ product }: { product: Product }) {
           <div className="mt-6 border-t border-navy-100 pt-6">
             <BookingForm product={product} />
           </div>
+          {product.status === 'ACTIVE' && (
+            <div className="mt-6 border-t border-navy-100 pt-6">
+              <AddToCart product={product} />
+            </div>
+          )}
           {isAdmin && (
             <Link
               to={`/admin/products/${product.id}/edit`}
