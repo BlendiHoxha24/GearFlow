@@ -1,4 +1,4 @@
-import type { PaymentProvider, PaymentStatus, Prisma } from '../../generated/prisma/client.js';
+import { PaymentProvider, type PaymentStatus, type Prisma } from '../../generated/prisma/client.js';
 import { formatMoney } from '../../common/validation/money.js';
 import { fromDbDate } from '../bookings/booking-dates.js';
 import { bookingReference } from '../bookings/booking.types.js';
@@ -26,6 +26,8 @@ export interface PaymentResponse {
   id: string;
   status: PaymentStatus;
   provider: PaymentProvider;
+  /** True for simulated development payments (provider DEMO): no real money moved. */
+  testPayment: boolean;
   amount: string;
   currency: string;
   /** PayPal order ID */
@@ -55,6 +57,7 @@ export function toPaymentResponse(payment: PaymentWithBooking): PaymentResponse 
     id: payment.id,
     status: payment.status,
     provider: payment.provider,
+    testPayment: payment.provider === PaymentProvider.DEMO,
     amount: formatMoney(payment.amount),
     currency: payment.currency,
     providerOrderId: payment.providerOrderId,
@@ -91,4 +94,6 @@ export interface PaymentsConfigResponse {
   clientId: string | null;
   currency: string;
   environment: 'sandbox';
+  /** Simulated test payments are available (development only). */
+  demoPayments: boolean;
 }

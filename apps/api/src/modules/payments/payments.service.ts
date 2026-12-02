@@ -66,6 +66,11 @@ class PaymentDeclinedException extends HttpException {
  *                     currency, status) and the booking, then captures once.
  *  4. cancelOrder   – customer closed the popup: payment becomes CANCELLED.
  *
+ * Test payments (development only): completeDemoPayment records a simulated
+ * payment with provider DEMO. It applies the same booking checks and the same
+ * "paid → confirm booking" step as a PayPal capture, but never contacts PayPal.
+ * It is unavailable unless NODE_ENV is explicitly "development".
+ *
  * Every PayPal call that changes state sends a PayPal-Request-Id derived from
  * our payment ID, so retries and double clicks are idempotent at PayPal too.
  */
@@ -74,6 +79,7 @@ export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
   private readonly timeZone: string;
   private readonly clock: Clock;
+  private readonly demoPayments: boolean;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -83,6 +89,8 @@ export class PaymentsService {
   ) {
     this.timeZone = config.get('APP_TIMEZONE', { infer: true });
     this.clock = clock ?? (() => new Date());
+    // Derived from NODE_ENV only (see env.validation.ts); anything but true means off.
+    this.demoPayments = config.get('DEMO_PAYMENTS_ENABLED', { infer: true }) === true;
   }
 
   config(): PaymentsConfigResponse {
@@ -91,6 +99,7 @@ export class PaymentsService {
       clientId: this.paypal.publicClientId,
       currency: 'EUR',
       environment: 'sandbox',
+      demoPayments: this.demoPayments,
     };
   }
 
@@ -285,6 +294,68 @@ export class PaymentsService {
     return toPaymentResponse(await this.loadPayment(payment.id));
   }
 
+  // ─── Test payment (development only) ───────────────────────────────────
+
+  /**
+   * Records a simulated, successful payment for the customer's own booking.
+   * No PayPal call is made and no money moves. Disabled (404) outside development.
+   */
+  async completeDemoPayment(bookingId: string, user: PublicUser): Promise<PaymentResponse> {
+    // Behave as if the endpoint did not exist, before reading anything.
+    if (!this.demoPayments) throw new NotFoundException('Not found');
+    const today = todayIn(this.timeZone, this.clock());
+    const now = this.clock();
+
+    const payment = await this.prisma.$transaction(async (tx) => {
+      // Same lock as a PayPal checkout, so concurrent clicks can't pay twice.
+      await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${bookingId}::uuid FOR UPDATE`;
+      const booking = await tx.booking.findUnique({
+        where: { id: bookingId },
+        include: {
+          payments: { where: { status: { in: [PaymentStatus.PENDING, PaymentStatus.COMPLETED] } } },
+        },
+      });
+      // Only the customer who made the booking can pay for it.
+      if (!booking || booking.userId !== user.id) throw new NotFoundException(BOOKING_NOT_FOUND);
+
+      const paid = booking.payments.some((p) => p.status === PaymentStatus.COMPLETED);
+      const blocker = paymentBlocker(
+        { status: booking.status, startDate: fromDbDate(booking.startDate), endDate: fromDbDate(booking.endDate), paid },
+        today,
+      );
+      if (blocker) throw new ConflictException(blocker);
+
+      // An unfinished PayPal checkout is closed first. Captures only happen through
+      // this API, so a closed payment can never be captured afterwards.
+      const open = booking.payments.filter((p) => p.status === PaymentStatus.PENDING);
+      if (open.some((p) => p.providerCaptureId)) {
+        throw new ConflictException('A payment for this booking is already being processed by PayPal');
+      }
+      if (open.length > 0) {
+        await tx.payment.updateMany({
+          where: { id: { in: open.map((p) => p.id) }, status: PaymentStatus.PENDING },
+          data: { status: PaymentStatus.CANCELLED, failureReason: 'Replaced by a test payment' },
+        });
+      }
+
+      const created = await tx.payment.create({
+        data: {
+          booking: { connect: { id: booking.id } },
+          provider: PaymentProvider.DEMO,
+          status: PaymentStatus.COMPLETED,
+          amount: booking.totalAmount, // from the database, never from the client
+          currency: booking.currency,
+          paidAt: now,
+        },
+      });
+      await this.confirmPaidBooking(tx, booking.id, now);
+      return created;
+    });
+
+    this.logger.log(`Test payment ${payment.id} recorded for booking ${bookingId} (no real money)`);
+    return toPaymentResponse(await this.loadPayment(payment.id));
+  }
+
   // ─── Read ──────────────────────────────────────────────────────────────
 
   async findOne(id: string, user: PublicUser): Promise<PaymentResponse> {
@@ -363,11 +434,7 @@ export class PaymentsService {
               failureReason: null,
             },
           });
-          // A paid booking is confirmed automatically.
-          await tx.booking.updateMany({
-            where: { id: payment.bookingId, status: BookingStatus.PENDING },
-            data: { status: BookingStatus.CONFIRMED, confirmedAt: now },
-          });
+          await this.confirmPaidBooking(tx, payment.bookingId, now);
         });
         break;
       case 'PENDING':
@@ -401,6 +468,14 @@ export class PaymentsService {
         break;
     }
     return this.loadPayment(payment.id);
+  }
+
+  /** A paid booking is confirmed automatically (PayPal captures and test payments alike). */
+  private async confirmPaidBooking(tx: Prisma.TransactionClient, bookingId: string, now: Date): Promise<void> {
+    await tx.booking.updateMany({
+      where: { id: bookingId, status: BookingStatus.PENDING },
+      data: { status: BookingStatus.CONFIRMED, confirmedAt: now },
+    });
   }
 
   /** Compares a PayPal order with our payment record. Returns a reason, or null if it matches. */

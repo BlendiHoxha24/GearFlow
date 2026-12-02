@@ -1,4 +1,4 @@
-import { PaymentStatus, type BookingStatus, type Prisma } from '../../generated/prisma/client.js';
+import { PaymentProvider, PaymentStatus, type BookingStatus, type Prisma } from '../../generated/prisma/client.js';
 import { formatMoney } from '../../common/validation/money.js';
 import { imageOrder, imageSelect } from '../products/product.types.js';
 import { fromDbDate, rentalDays } from './booking-dates.js';
@@ -45,6 +45,13 @@ export function paymentStatusOf(payments: Array<{ status: PaymentStatus }>): Boo
   return 'UNPAID';
 }
 
+/** True when the booking was paid with a simulated test payment (no real money). */
+export function paidWithTestPayment(
+  payments: Array<{ status: PaymentStatus; provider: PaymentProvider }>,
+): boolean {
+  return payments.some((p) => p.status === PaymentStatus.COMPLETED && p.provider === PaymentProvider.DEMO);
+}
+
 export type BookingWithRelations = Prisma.BookingGetPayload<{
   include: typeof bookingInclude;
 }>;
@@ -71,6 +78,8 @@ export interface BookingResponse {
   product: BookingWithRelations['product'];
   customer: BookingWithRelations['user'];
   paymentStatus: BookingPaymentStatus;
+  /** Paid with a simulated test payment (development only): no real money. */
+  paidWithTestPayment: boolean;
   /** Payment attempts for this booking, newest first. */
   payments: Array<
     Omit<BookingWithRelations['payments'][number], 'amount'> & { amount: string }
@@ -108,6 +117,7 @@ export function toBookingResponse(
     product: booking.product,
     customer: booking.user,
     paymentStatus: paymentStatusOf(booking.payments),
+    paidWithTestPayment: paidWithTestPayment(booking.payments),
     payments: booking.payments.map((p) => ({ ...p, amount: formatMoney(p.amount) })),
     permissions,
   };

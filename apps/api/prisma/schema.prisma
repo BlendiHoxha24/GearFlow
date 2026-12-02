@@ -57,6 +57,8 @@ enum PaymentStatus {
 
 enum PaymentProvider {
   PAYPAL
+  /// Simulated test payment (development only). No money moved; excluded from revenue.
+  DEMO
 
   @@map("payment_provider")
 }

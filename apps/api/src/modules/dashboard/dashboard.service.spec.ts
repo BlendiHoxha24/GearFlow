@@ -42,10 +42,9 @@ describe('DashboardService', () => {
         { status: 'PENDING', _count: { _all: 3 } },
         { status: 'CANCELLED', _count: { _all: 2 } },
       ]);
-      ctx.prisma.payment.aggregate.mockResolvedValue({
-        _sum: { amount: new Prisma.Decimal('1000.50') },
-        _count: { _all: 3 },
-      });
+      ctx.prisma.payment.aggregate
+        .mockResolvedValueOnce({ _sum: { amount: new Prisma.Decimal('1000.50') }, _count: { _all: 3 } })
+        .mockResolvedValueOnce({ _sum: { amount: new Prisma.Decimal('80') }, _count: { _all: 2 } });
       return ctx;
     }
 
@@ -56,6 +55,7 @@ describe('DashboardService', () => {
         range: { from: '2026-11-01', to: '2026-11-30', timeZone: 'UTC' },
         currency: 'EUR',
         revenue: { total: '1000.50', payments: 3, averagePayment: '333.50' },
+        testPayments: { total: '80.00', payments: 2 },
         bookings: {
           total: 10,
           byStatus: { PENDING: 3, CONFIRMED: 5, ACTIVE: 0, COMPLETED: 0, CANCELLED: 2 },
@@ -65,14 +65,24 @@ describe('DashboardService', () => {
       });
     });
 
-    it('counts revenue from COMPLETED payments only, by payment date', async () => {
+    it('counts revenue from real COMPLETED payments only, by payment date', async () => {
       const { service, prisma } = withData();
       await service.summary({ from: '2026-11-01', to: '2026-11-30' });
 
+      const paidAt = { gte: new Date('2026-11-01T00:00:00Z'), lt: new Date('2026-12-01T00:00:00Z') };
+      // Simulated test payments never count as revenue...
       expect(prisma.payment.aggregate.mock.calls[0][0].where).toEqual({
         status: 'COMPLETED',
+        provider: { not: 'DEMO' },
         currency: 'EUR',
-        paidAt: { gte: new Date('2026-11-01T00:00:00Z'), lt: new Date('2026-12-01T00:00:00Z') },
+        paidAt,
+      });
+      // ...they are reported separately.
+      expect(prisma.payment.aggregate.mock.calls[1][0].where).toEqual({
+        status: 'COMPLETED',
+        provider: 'DEMO',
+        currency: 'EUR',
+        paidAt,
       });
     });
 
@@ -89,9 +99,10 @@ describe('DashboardService', () => {
 
     it('reports zero revenue without dividing by zero', async () => {
       const { service, prisma } = withData();
-      prisma.payment.aggregate.mockResolvedValue({ _sum: { amount: null }, _count: { _all: 0 } });
+      prisma.payment.aggregate.mockReset().mockResolvedValue({ _sum: { amount: null }, _count: { _all: 0 } });
       const result = await service.summary({});
       expect(result.revenue).toEqual({ total: '0.00', payments: 0, averagePayment: '0.00' });
+      expect(result.testPayments).toEqual({ total: '0.00', payments: 0 });
     });
 
     it('rejects an invalid range', async () => {
@@ -130,6 +141,7 @@ describe('DashboardService', () => {
       const [strings, ...values] = prisma.$queryRaw.mock.calls[0];
       const sql = (strings as string[]).join('?');
       expect(sql).toContain("p.status = 'COMPLETED'");
+      expect(sql).toContain("p.provider <> 'DEMO'");
       expect(sql).toContain('p.paid_at >= ?');
       expect(sql).toContain('p.paid_at < ?');
       expect(sql).toContain('AT TIME ZONE ?');
@@ -161,7 +173,20 @@ describe('DashboardService', () => {
           createdAt: new Date('2026-12-01T09:00:00Z'),
           product: { id: 'prod-1', name: 'Drill' },
           user: { id: 'u1', firstName: 'Ada', lastName: 'L', email: 'ada@example.com' },
-          payments: [{ status: 'COMPLETED' }],
+          payments: [{ status: 'COMPLETED', provider: 'PAYPAL' }],
+        },
+        {
+          id: '0193f6a0-0000-7000-8000-00000000b002',
+          status: 'CONFIRMED',
+          startDate: new Date('2026-12-10T00:00:00Z'),
+          endDate: new Date('2026-12-12T00:00:00Z'),
+          quantity: 1,
+          totalAmount: new Prisma.Decimal('50'),
+          currency: 'EUR',
+          createdAt: new Date('2026-12-01T08:00:00Z'),
+          product: { id: 'prod-1', name: 'Drill' },
+          user: { id: 'u1', firstName: 'Ada', lastName: 'L', email: 'ada@example.com' },
+          payments: [{ status: 'CANCELLED', provider: 'PAYPAL' }, { status: 'COMPLETED', provider: 'DEMO' }],
         },
       ]);
 
@@ -184,9 +209,12 @@ describe('DashboardService', () => {
       expect(result.recent.items[0]).toMatchObject({
         reference: 'GF-0000B001',
         paymentStatus: 'PAID',
+        paidWithTestPayment: false,
         startDate: '2026-12-10',
         totalAmount: '153.00',
       });
+      // A booking paid with a simulated test payment is flagged, so it can be labelled.
+      expect(result.recent.items[1]).toMatchObject({ paymentStatus: 'PAID', paidWithTestPayment: true });
     });
   });
 

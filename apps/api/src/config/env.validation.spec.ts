@@ -21,6 +21,32 @@ describe('validateEnv', () => {
       PAYPAL_CLIENT_SECRET: '',
       PAYPAL_BASE_URL: 'https://api-m.sandbox.paypal.com',
       TRUST_PROXY: 0,
+      // NODE_ENV was not set explicitly, so test payments stay off.
+      DEMO_PAYMENTS_ENABLED: false,
+    });
+  });
+
+  describe('test payments (DEMO_PAYMENTS_ENABLED)', () => {
+    const production = { ...base, NODE_ENV: 'production', COOKIE_SECURE: 'true' };
+
+    it('are enabled only when NODE_ENV is explicitly development', () => {
+      expect(validateEnv({ ...base, NODE_ENV: 'development' }).DEMO_PAYMENTS_ENABLED).toBe(true);
+      expect(validateEnv({ ...base, NODE_ENV: 'test' }).DEMO_PAYMENTS_ENABLED).toBe(false);
+      expect(validateEnv(production).DEMO_PAYMENTS_ENABLED).toBe(false);
+      // An unset NODE_ENV defaults to development for everything else, but not for this.
+      expect(validateEnv(base).NODE_ENV).toBe('development');
+      expect(validateEnv(base).DEMO_PAYMENTS_ENABLED).toBe(false);
+    });
+
+    it('cannot be switched on in production by any variable', () => {
+      const attempts = {
+        DEMO_PAYMENTS_ENABLED: 'true',
+        DEMO_PAYMENTS: 'true',
+        ENABLE_DEMO_PAYMENTS: '1',
+        PAYMENTS_MODE: 'demo',
+      };
+      expect(validateEnv({ ...production, ...attempts }).DEMO_PAYMENTS_ENABLED).toBe(false);
+      expect(validateEnv({ ...base, ...attempts }).DEMO_PAYMENTS_ENABLED).toBe(false);
     });
   });
 

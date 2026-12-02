@@ -7,13 +7,19 @@ import type { EnvironmentVariables } from '../../config/env.validation.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import {
   BookingStatus,
+  PaymentProvider,
   PaymentStatus,
   Prisma,
   ProductStatus,
   Role,
 } from '../../generated/prisma/client.js';
 import { fromDbDate, todayIn } from '../bookings/booking-dates.js';
-import { bookingReference, paymentStatusOf, type BookingPaymentStatus } from '../bookings/booking.types.js';
+import {
+  bookingReference,
+  paidWithTestPayment,
+  paymentStatusOf,
+  type BookingPaymentStatus,
+} from '../bookings/booking.types.js';
 import { BOOKING_CLOCK, type Clock } from '../bookings/bookings.service.js';
 import { imageOrder, imageSelect } from '../products/product.types.js';
 import { monthsInRange, resolveRange, type DateRange } from './dashboard-range.js';
@@ -40,6 +46,8 @@ export interface SummaryResponse {
   range: RangeResponse;
   currency: string;
   revenue: { total: string; payments: number; averagePayment: string };
+  /** Simulated development payments in the range. Never included in revenue. */
+  testPayments: { total: string; payments: number };
   bookings: { total: number; byStatus: Record<BookingStatus, number> };
   customers: { total: number; newInRange: number };
   products: { total: number; active: number };
@@ -57,6 +65,8 @@ export interface RecentBooking {
   reference: string;
   status: BookingStatus;
   paymentStatus: BookingPaymentStatus;
+  /** Paid with a simulated test payment: no real money. */
+  paidWithTestPayment: boolean;
   startDate: string;
   endDate: string;
   quantity: number;
@@ -130,7 +140,7 @@ export class DashboardService {
     const createdInRange = { gte: range.start, lt: range.end };
 
     // Independent aggregate queries run in parallel; each is a single indexed COUNT/SUM.
-    const [productsTotal, productsActive, customersTotal, customersNew, statusGroups, revenue] =
+    const [productsTotal, productsActive, customersTotal, customersNew, statusGroups, revenue, testPayments] =
       await Promise.all([
         this.prisma.product.count(),
         this.prisma.product.count({ where: { status: ProductStatus.ACTIVE } }),
@@ -143,6 +153,11 @@ export class DashboardService {
         }),
         this.prisma.payment.aggregate({
           where: this.completedPaymentsWhere(range),
+          _sum: { amount: true },
+          _count: { _all: true },
+        }),
+        this.prisma.payment.aggregate({
+          where: { ...this.completedPaymentsWhere(range), provider: PaymentProvider.DEMO },
           _sum: { amount: true },
           _count: { _all: true },
         }),
@@ -161,6 +176,10 @@ export class DashboardService {
         payments,
         averagePayment: formatMoney(payments > 0 ? revenueTotal.div(payments) : new Prisma.Decimal(0)),
       },
+      testPayments: {
+        total: formatMoney(testPayments._sum.amount ?? new Prisma.Decimal(0)),
+        payments: testPayments._count._all,
+      },
       bookings: {
         total: statusGroups.reduce((sum, g) => sum + g._count._all, 0),
         byStatus,
@@ -170,7 +189,7 @@ export class DashboardService {
     };
   }
 
-  /** Revenue from COMPLETED payments only, grouped by calendar month (business time zone). */
+  /** Revenue from COMPLETED payments only (test payments excluded), grouped by calendar month (business time zone). */
   async revenue(input: { from?: string; to?: string }): Promise<RevenueResponse> {
     const range = this.range(input);
 
@@ -182,6 +201,7 @@ export class DashboardService {
              COUNT(*)::int AS payments
       FROM payments p
       WHERE p.status = 'COMPLETED'
+        AND p.provider <> 'DEMO'
         AND p.currency = ${DASHBOARD_CURRENCY}
         AND p.paid_at >= ${range.start}
         AND p.paid_at < ${range.end}
@@ -225,7 +245,7 @@ export class DashboardService {
           createdAt: true,
           product: { select: { id: true, name: true } },
           user: { select: { id: true, firstName: true, lastName: true, email: true } },
-          payments: { select: { status: true } },
+          payments: { select: { status: true, provider: true } },
         },
       }),
     ]);
@@ -243,6 +263,7 @@ export class DashboardService {
           reference: bookingReference(b.id),
           status: b.status,
           paymentStatus: paymentStatusOf(b.payments),
+          paidWithTestPayment: paidWithTestPayment(b.payments),
           startDate: fromDbDate(b.startDate),
           endDate: fromDbDate(b.endDate),
           quantity: b.quantity,
@@ -333,9 +354,11 @@ export class DashboardService {
     };
   }
 
+  /** Real revenue: completed payments, excluding simulated test payments. */
   private completedPaymentsWhere(range: DateRange): Prisma.PaymentWhereInput {
     return {
       status: PaymentStatus.COMPLETED,
+      provider: { not: PaymentProvider.DEMO },
       currency: DASHBOARD_CURRENCY,
       paidAt: { gte: range.start, lt: range.end },
     };

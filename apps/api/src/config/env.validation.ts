@@ -20,6 +20,11 @@ export interface EnvironmentVariables {
   PAYPAL_BASE_URL: string;
   /** Number of reverse proxies in front of the API (0 = none). Needed for correct client IPs. */
   TRUST_PROXY: number;
+  /**
+   * Simulated "test payments" (no PayPal, no money). Derived, never configurable:
+   * true only when NODE_ENV is explicitly "development".
+   */
+  DEMO_PAYMENTS_ENABLED: boolean;
 }
 
 export const PAYPAL_SANDBOX_URL = 'https://api-m.sandbox.paypal.com';
@@ -167,7 +172,17 @@ export function validateEnv(
     PAYPAL_CLIENT_SECRET: paypalClientSecret,
     PAYPAL_BASE_URL: paypalBaseUrl,
     TRUST_PROXY: trustProxy,
+    DEMO_PAYMENTS_ENABLED: demoPaymentsEnabled(config.NODE_ENV),
   };
+}
+
+/**
+ * Test payments are allowed only when NODE_ENV is explicitly set to "development".
+ * An unset NODE_ENV (which otherwise defaults to development) does not count, so a
+ * host that forgot to set NODE_ENV never offers them. No other variable can enable them.
+ */
+export function demoPaymentsEnabled(nodeEnv: string | undefined): boolean {
+  return nodeEnv === 'development';
 }
 
 /** True when DATABASE_URL still contains the placeholder values from .env.example. */

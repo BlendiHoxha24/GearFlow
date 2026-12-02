@@ -80,7 +80,7 @@ const order = (overrides: Partial<PayPalOrder> & { value?: string; captureStatus
   };
 };
 
-function setup({ configured = true } = {}) {
+function setup({ configured = true, demo = false } = {}) {
   const prisma = {
     booking: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), updateMany: vi.fn() },
     payment: {
@@ -109,10 +109,14 @@ function setup({ configured = true } = {}) {
   const service = new PaymentsService(
     prisma as unknown as PrismaService,
     paypal as unknown as PayPalClient,
-    { get: () => 'UTC' } as unknown as ConfigService as never,
+    {
+      get: (key: string) => (key === 'DEMO_PAYMENTS_ENABLED' ? demo : 'UTC'),
+    } as unknown as ConfigService as never,
     () => new Date(`${TODAY}T12:00:00Z`),
   );
-  vi.spyOn((service as unknown as { logger: { error: () => void; warn: () => void } }).logger, 'error').mockImplementation(() => undefined);
+  const logger = (service as unknown as { logger: { error: () => void; log: () => void } }).logger;
+  vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+  vi.spyOn(logger, 'log').mockImplementation(() => undefined);
   return { service, prisma, paypal };
 }
 
@@ -124,6 +128,7 @@ describe('PaymentsService', () => {
         clientId: 'public-id',
         currency: 'EUR',
         environment: 'sandbox',
+        demoPayments: false,
       });
       expect(setup({ configured: false }).service.config()).toMatchObject({ enabled: false, clientId: null });
     });
@@ -443,6 +448,148 @@ describe('PaymentsService', () => {
 
       await service.findAll({}, admin);
       expect(prisma.payment.findMany.mock.calls[1][0].where.booking).toBeUndefined();
+    });
+  });
+  describe('completeDemoPayment (test payments)', () => {
+    const PAID_AT = new Date(`${TODAY}T12:00:00Z`);
+
+    function withBooking(overrides: Record<string, unknown> = {}, opts: { demo?: boolean; configured?: boolean } = {}) {
+      const ctx = setup({ demo: true, ...opts });
+      ctx.prisma.booking.findUnique.mockResolvedValue(booking(overrides));
+      ctx.prisma.payment.create.mockResolvedValue({ id: 'demo-pay' });
+      ctx.prisma.payment.findUniqueOrThrow.mockResolvedValue(
+        payment({
+          id: 'demo-pay',
+          provider: 'DEMO',
+          providerOrderId: null,
+          status: 'COMPLETED',
+          paidAt: PAID_AT,
+          booking: booking({ status: 'CONFIRMED' }),
+        }),
+      );
+      return ctx;
+    }
+
+    function expectNothingWritten(ctx: ReturnType<typeof setup>) {
+      expect(ctx.prisma.payment.create).not.toHaveBeenCalled();
+      expect(ctx.prisma.payment.updateMany).not.toHaveBeenCalled();
+      expect(ctx.prisma.booking.updateMany).not.toHaveBeenCalled();
+    }
+
+    it('is unavailable (404) unless enabled, without touching the database', async () => {
+      const ctx = withBooking({}, { demo: false });
+
+      await expect(ctx.service.completeDemoPayment(BOOKING_ID, customer)).rejects.toBeInstanceOf(NotFoundException);
+      expect(ctx.prisma.$transaction).not.toHaveBeenCalled();
+      expect(ctx.prisma.booking.findUnique).not.toHaveBeenCalled();
+      expectNothingWritten(ctx);
+      expect(ctx.service.config().demoPayments).toBe(false);
+    });
+
+    it('treats any value other than true as disabled', async () => {
+      // A stray truthy string must never enable test payments.
+      const ctx = setup({ demo: 'true' as unknown as boolean });
+      await expect(ctx.service.completeDemoPayment(BOOKING_ID, customer)).rejects.toBeInstanceOf(NotFoundException);
+      expect(ctx.service.config().demoPayments).toBe(false);
+    });
+
+    it('records a completed DEMO payment with the database amount and confirms the booking', async () => {
+      const ctx = withBooking();
+
+      const result = await ctx.service.completeDemoPayment(BOOKING_ID, customer);
+
+      expect(ctx.prisma.$queryRaw).toHaveBeenCalled(); // booking row locked
+      expect(ctx.prisma.payment.create).toHaveBeenCalledWith({
+        data: {
+          booking: { connect: { id: BOOKING_ID } },
+          provider: 'DEMO',
+          status: 'COMPLETED',
+          amount: new Prisma.Decimal('153.00'),
+          currency: 'EUR',
+          paidAt: PAID_AT,
+        },
+      });
+      // Same auto-confirmation as a PayPal capture.
+      expect(ctx.prisma.booking.updateMany).toHaveBeenCalledWith({
+        where: { id: BOOKING_ID, status: 'PENDING' },
+        data: { status: 'CONFIRMED', confirmedAt: PAID_AT },
+      });
+      expect(result).toMatchObject({ status: 'COMPLETED', provider: 'DEMO', testPayment: true });
+      expect(result.booking.status).toBe('CONFIRMED');
+      expect(ctx.service.config().demoPayments).toBe(true);
+    });
+
+    it('never contacts PayPal, even when PayPal is configured', async () => {
+      const ctx = withBooking({}, { configured: true });
+      await ctx.service.completeDemoPayment(BOOKING_ID, customer);
+
+      expect(ctx.paypal.createOrder).not.toHaveBeenCalled();
+      expect(ctx.paypal.getOrder).not.toHaveBeenCalled();
+      expect(ctx.paypal.captureOrder).not.toHaveBeenCalled();
+      expect(ctx.paypal.getCapture).not.toHaveBeenCalled();
+    });
+
+    it('works without PayPal credentials', async () => {
+      const ctx = withBooking({}, { configured: false });
+      await expect(ctx.service.completeDemoPayment(BOOKING_ID, customer)).resolves.toMatchObject({
+        testPayment: true,
+      });
+    });
+
+    it.each([
+      ['another customer', stranger],
+      ['an admin', admin],
+    ])('refuses %s (only the booking owner can pay)', async (_label, user) => {
+      const ctx = withBooking();
+      await expect(ctx.service.completeDemoPayment(BOOKING_ID, user)).rejects.toBeInstanceOf(NotFoundException);
+      expectNothingWritten(ctx);
+    });
+
+    it('refuses a booking that does not exist', async () => {
+      const ctx = withBooking();
+      ctx.prisma.booking.findUnique.mockResolvedValue(null);
+      await expect(ctx.service.completeDemoPayment(BOOKING_ID, customer)).rejects.toBeInstanceOf(NotFoundException);
+      expectNothingWritten(ctx);
+    });
+
+    it.each([
+      ['already paid', { payments: [payment({ status: 'COMPLETED', provider: 'DEMO' })] }, /already been paid/],
+      ['cancelled', { status: 'CANCELLED' }, /cancelled booking cannot be paid/],
+      ['completed', { status: 'COMPLETED' }, /completed booking cannot be paid/],
+      ['active', { status: 'ACTIVE' }, /active booking cannot be paid/],
+      ['already started', { startDate: d('2026-12-01') }, /already started/],
+    ])('applies the normal payment rules: refuses a booking that is %s', async (_label, overrides, message) => {
+      const ctx = withBooking(overrides);
+      const error = await ctx.service.completeDemoPayment(BOOKING_ID, customer).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ConflictException);
+      expect((error as Error).message).toMatch(message);
+      expectNothingWritten(ctx);
+    });
+
+    it('pays a confirmed (unpaid) booking without changing its status', async () => {
+      const ctx = withBooking({ status: 'CONFIRMED' });
+      await ctx.service.completeDemoPayment(BOOKING_ID, customer);
+      expect(ctx.prisma.payment.create).toHaveBeenCalled();
+      // The update only ever moves PENDING bookings, so CONFIRMED stays CONFIRMED.
+      expect(ctx.prisma.booking.updateMany.mock.calls[0][0].where.status).toBe('PENDING');
+    });
+
+    it('closes an unfinished PayPal checkout so it can never be captured later', async () => {
+      const ctx = withBooking({ payments: [payment({ id: 'open-paypal' })] });
+
+      await ctx.service.completeDemoPayment(BOOKING_ID, customer);
+
+      expect(ctx.prisma.payment.updateMany).toHaveBeenCalledWith({
+        where: { id: { in: ['open-paypal'] }, status: 'PENDING' },
+        data: { status: 'CANCELLED', failureReason: 'Replaced by a test payment' },
+      });
+      expect(ctx.prisma.payment.create).toHaveBeenCalled();
+    });
+
+    it('refuses while PayPal is already processing a capture', async () => {
+      const ctx = withBooking({ payments: [payment({ providerCaptureId: 'CAPTURE123' })] });
+      await expect(ctx.service.completeDemoPayment(BOOKING_ID, customer)).rejects.toBeInstanceOf(ConflictException);
+      expectNothingWritten(ctx);
     });
   });
 });

@@ -14,7 +14,12 @@ import type { Paginated } from '../../common/dto/pagination.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Public } from '../auth/decorators/public.decorator.js';
 import type { PublicUser } from '../users/user.types.js';
-import { CreatePayPalOrderDto, ListPaymentsQueryDto, PayPalOrderActionDto } from './dto/payment.dto.js';
+import {
+  CompleteDemoPaymentDto,
+  CreatePayPalOrderDto,
+  ListPaymentsQueryDto,
+  PayPalOrderActionDto,
+} from './dto/payment.dto.js';
 import type { CreateOrderResponse, PaymentResponse, PaymentsConfigResponse } from './payment.types.js';
 import { PaymentsService } from './payments.service.js';
 
@@ -53,6 +58,17 @@ export class PaymentsController {
   @HttpCode(HttpStatus.OK)
   cancelOrder(@Body() dto: PayPalOrderActionDto, @CurrentUser() user: PublicUser): Promise<PaymentResponse> {
     return this.payments.cancelOrder(dto.orderId, user);
+  }
+
+  /**
+   * POST /api/v1/payments/demo/complete { bookingId }: simulated test payment, no real money.
+   * Development only: responds 404 in any other environment.
+   */
+  @Throttle(PAYMENT_RATE_LIMIT)
+  @Post('demo/complete')
+  @HttpCode(HttpStatus.CREATED)
+  completeDemoPayment(@Body() dto: CompleteDemoPaymentDto, @CurrentUser() user: PublicUser): Promise<PaymentResponse> {
+    return this.payments.completeDemoPayment(dto.bookingId, user);
   }
 
   /** GET /api/v1/payments: own payments (admins: all) */

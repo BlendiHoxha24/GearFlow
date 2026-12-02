@@ -132,6 +132,7 @@ describe('GearFlow API (e2e)', () => {
       ['post', '/api/v1/payments/paypal/create-order'],
       ['post', '/api/v1/payments/paypal/capture-order'],
       ['post', '/api/v1/payments/paypal/cancel-order'],
+      ['post', '/api/v1/payments/demo/complete'],
       ['get', '/api/v1/payments'],
       ['get', '/api/v1/payments/0193f6a0-1234-7abc-8def-0123456789ab'],
     ] as const)('%s %s requires authentication', async (method, path) => {
@@ -143,6 +144,12 @@ describe('GearFlow API (e2e)', () => {
       expect(res.body).toMatchObject({ currency: 'EUR', environment: 'sandbox' });
       expect(typeof res.body.enabled).toBe('boolean');
       expect(JSON.stringify(res.body)).not.toMatch(/secret/i);
+    });
+
+    it('does not offer test payments outside development', async () => {
+      // The e2e suite runs with NODE_ENV=test.
+      const res = await request(app.getHttpServer()).get('/api/v1/payments/config').expect(200);
+      expect(res.body.demoPayments).toBe(false);
     });
   });
 

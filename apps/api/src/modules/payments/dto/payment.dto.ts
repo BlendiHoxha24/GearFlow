@@ -12,6 +12,13 @@ export class CreatePayPalOrderDto {
   bookingId!: string;
 }
 
+export class CompleteDemoPaymentDto {
+  /** Only the booking is sent; the amount is always taken from the database. */
+  @IsUUID('all', { message: 'Select a valid booking' })
+  @IsNotEmpty({ message: 'Booking is required' })
+  bookingId!: string;
+}
+
 export class PayPalOrderActionDto {
   @Matches(PAYPAL_ORDER_ID, { message: 'Invalid PayPal order ID' })
   @IsNotEmpty({ message: 'PayPal order ID is required' })
