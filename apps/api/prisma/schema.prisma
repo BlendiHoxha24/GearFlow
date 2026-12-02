@@ -215,3 +215,17 @@ model Payment {
   @@index([status, paidAt])
   @@map("payments")
 }
+
+// ─── Sessions ───────────────────────────────────────────────────────────────
+
+/// Session tokens (JWT IDs) revoked by logout. A row only needs to live until the
+/// token would have expired anyway; expired rows are pruned on later logouts.
+model RevokedToken {
+  /// The token's `jti` claim.
+  jti       String   @id @db.VarChar(64)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([expiresAt])
+  @@map("revoked_tokens")
+}

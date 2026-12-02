@@ -9,8 +9,9 @@ import { JwtService } from '@nestjs/jwt';
 import type { PublicUser } from '../../users/user.types.js';
 import { UsersService } from '../../users/users.service.js';
 import { AUTH_COOKIE_NAME } from '../auth.constants.js';
-import type { AuthenticatedRequest, JwtPayload } from '../auth.types.js';
+import type { AuthenticatedRequest, VerifiedJwtPayload } from '../auth.types.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
+import { SessionRevocationService } from '../session-revocation.service.js';
 
 /**
  * Global guard: every route requires a valid session cookie unless marked @Public().
@@ -20,7 +21,8 @@ import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
  * is never an error.
  *
  * The user is reloaded from the database on each authenticated request, so
- * deleted accounts and role changes take effect immediately.
+ * deleted accounts and role changes take effect immediately, and tokens revoked
+ * by logout are rejected.
  */
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -28,6 +30,7 @@ export class JwtAuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly jwt: JwtService,
     private readonly users: UsersService,
+    private readonly revocations: SessionRevocationService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -59,14 +62,17 @@ export class JwtAuthGuard implements CanActivate {
     return true;
   }
 
-  /** Returns the user for a valid token, or null for an invalid/expired token. */
+  /** Returns the user for a valid token, or null for an invalid, expired or revoked token. */
   private async resolveUser(token: string): Promise<PublicUser | null> {
-    let payload: JwtPayload;
+    let payload: VerifiedJwtPayload;
     try {
-      payload = await this.jwt.verifyAsync<JwtPayload>(token);
+      payload = await this.jwt.verifyAsync<VerifiedJwtPayload>(token);
     } catch {
       return null;
     }
+    // Every token GearFlow issues has an ID; one without can't be revoked, so refuse it.
+    if (typeof payload.jti !== 'string' || payload.jti.length === 0) return null;
+    if (await this.revocations.isRevoked(payload.jti)) return null;
     return this.users.findPublicById(payload.sub);
   }
 }

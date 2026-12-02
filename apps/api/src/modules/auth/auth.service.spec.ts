@@ -10,6 +10,7 @@ import {
   INVALID_CREDENTIALS_MESSAGE,
 } from './auth.service.js';
 import { PasswordService } from './password.service.js';
+import { SessionRevocationService } from './session-revocation.service.js';
 
 const user: PublicUser = {
   id: '01936f3c-7a2b-7c4d-9e8f-0a1b2c3d4e5f',
@@ -34,7 +35,8 @@ describe('AuthService', () => {
     verify: vi.fn(),
     verifyDummy: vi.fn(),
   };
-  const jwt = { signAsync: vi.fn() };
+  const jwt = { signAsync: vi.fn(), verifyAsync: vi.fn() };
+  const revocations = { revoke: vi.fn(), isRevoked: vi.fn() };
   let service: AuthService;
 
   beforeEach(async () => {
@@ -49,6 +51,7 @@ describe('AuthService', () => {
         { provide: UsersService, useValue: users },
         { provide: PasswordService, useValue: passwords },
         { provide: JwtService, useValue: jwt },
+        { provide: SessionRevocationService, useValue: revocations },
       ],
     }).compile();
     service = moduleRef.get(AuthService);
@@ -76,10 +79,10 @@ describe('AuthService', () => {
         lastName: 'Lovelace',
         phone: undefined,
       });
-      expect(jwt.signAsync).toHaveBeenCalledWith({
-        sub: user.id,
-        role: Role.CUSTOMER,
-      });
+      expect(jwt.signAsync).toHaveBeenCalledWith(
+        { sub: user.id, role: Role.CUSTOMER },
+        { jwtid: expect.stringMatching(/^[0-9a-f-]{36}$/) },
+      );
       expect(result).toEqual({ user, token: 'signed.jwt.token' });
     });
 
@@ -180,6 +183,34 @@ describe('AuthService', () => {
       );
       expect(passwords.verify).not.toHaveBeenCalled();
       expect(passwords.verifyDummy).toHaveBeenCalled();
+    });
+  });
+
+  describe('logout', () => {
+    it('revokes a valid token until it would expire', async () => {
+      jwt.verifyAsync.mockResolvedValue({ sub: user.id, role: 'CUSTOMER', jti: 'token-1', exp: 1_900_000_000 });
+
+      await service.logout('valid.jwt');
+
+      expect(revocations.revoke).toHaveBeenCalledWith('token-1', new Date(1_900_000_000 * 1000));
+    });
+
+    it('does nothing for missing, invalid or expired tokens', async () => {
+      await service.logout(undefined);
+      jwt.verifyAsync.mockRejectedValue(new Error('jwt expired'));
+      await service.logout('expired.jwt');
+
+      expect(revocations.revoke).not.toHaveBeenCalled();
+    });
+
+    it('never fails a logout when the database is unavailable', async () => {
+      jwt.verifyAsync.mockResolvedValue({ sub: user.id, role: 'CUSTOMER', jti: 'token-1', exp: 1_900_000_000 });
+      revocations.revoke.mockRejectedValue(new Error('ECONNREFUSED'));
+      vi.spyOn((service as unknown as { logger: { error: () => void } }).logger, 'error').mockImplementation(
+        () => undefined,
+      );
+
+      await expect(service.logout('valid.jwt')).resolves.toBeUndefined();
     });
   });
 });

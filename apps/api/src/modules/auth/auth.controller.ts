@@ -6,13 +6,14 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
   Res,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import type { PublicUser } from '../users/user.types.js';
 import { AuthCookieService } from './auth-cookie.service.js';
-import { AUTH_RATE_LIMIT } from './auth.constants.js';
+import { AUTH_COOKIE_NAME, AUTH_RATE_LIMIT } from './auth.constants.js';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
@@ -60,11 +61,16 @@ export class AuthController {
     return { user };
   }
 
-  /** POST /api/v1/auth/logout: clears the session cookie. Safe to call when already logged out. */
+  /**
+   * POST /api/v1/auth/logout: revokes the session token on the server and clears
+   * the cookie. Safe to call when already logged out.
+   */
   @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  logout(@Res({ passthrough: true }) res: Response): void {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+    const token: unknown = req.cookies?.[AUTH_COOKIE_NAME];
+    await this.auth.logout(typeof token === 'string' ? token : undefined);
     this.cookies.clear(res);
   }
 

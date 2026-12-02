@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { Role } from '../../generated/prisma/client.js';
 import { AuthCookieService } from './auth-cookie.service.js';
 import { AUTH_COOKIE_NAME } from './auth.constants.js';
@@ -19,7 +19,7 @@ const user = {
 };
 
 describe('AuthController', () => {
-  const auth = { register: vi.fn(), login: vi.fn() };
+  const auth = { register: vi.fn(), login: vi.fn(), logout: vi.fn() };
   const res = { cookie: vi.fn(), clearCookie: vi.fn() };
   let controller: AuthController;
 
@@ -84,8 +84,14 @@ describe('AuthController', () => {
     );
   });
 
-  it('logout clears the cookie with matching options', () => {
-    controller.logout(res as unknown as Response);
+  it('logout revokes the session token and clears the cookie with matching options', async () => {
+    auth.logout.mockResolvedValue(undefined);
+    await controller.logout(
+      { cookies: { [AUTH_COOKIE_NAME]: 'jwt-token' } } as unknown as Request,
+      res as unknown as Response,
+    );
+
+    expect(auth.logout).toHaveBeenCalledWith('jwt-token');
 
     expect(res.clearCookie).toHaveBeenCalledWith(
       AUTH_COOKIE_NAME,
