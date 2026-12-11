@@ -37,7 +37,7 @@ export function DateRangeFilter({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="-mx-1 max-w-full min-w-0 overflow-x-auto px-1">
+        <div className="relative -mx-1 max-w-full min-w-0 overflow-x-auto px-1">
           <div role="radiogroup" aria-label="Date range" className="inline-flex gap-1 rounded-xl bg-navy-900/[0.05] p-1">
             {RANGE_PRESETS.map((preset) => {
               const selected = value.preset === preset.value

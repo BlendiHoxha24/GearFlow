@@ -35,7 +35,7 @@ export function OrderStatusTabs({
     ...ORDER_STATUSES.map((status) => ({ value: status, label: ORDER_STATUS_LABELS[status] })),
   ]
   return (
-    <div className="-mx-6 overflow-x-auto px-6 sm:mx-0 sm:px-0">
+    <div className="relative -mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
       <div role="tablist" aria-label="Filter by status" className="inline-flex gap-1 rounded-xl bg-navy-900/[0.04] p-1">
         {options.map((option) => {
           const selected = option.value === value

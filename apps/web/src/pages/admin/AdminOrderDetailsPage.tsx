@@ -53,7 +53,7 @@ export function AdminOrderDetailsPage() {
             {formatDay(order.endDate)}
           </p>
 
-          <div className="mt-8 grid gap-6 xl:grid-cols-[1fr_22rem]">
+          <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
             <div className="space-y-6">
               <section className={card}>
                 <h2 className="font-semibold text-navy-900">Products</h2>

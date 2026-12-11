@@ -40,7 +40,7 @@ export function BookingLoader({
 
   if (!booking || (query.loading && !override && !query.data)) {
     return (
-      <div role="status" aria-label="Loading booking" className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div role="status" aria-label="Loading booking" className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Skeleton className="h-80 rounded-2xl" />
         <Skeleton className="h-64 rounded-2xl" />
       </div>

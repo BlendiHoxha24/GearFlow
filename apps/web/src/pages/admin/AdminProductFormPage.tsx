@@ -226,7 +226,7 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <form noValidate onSubmit={handleSubmit} className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="space-y-8">
         {notice && <Alert tone={notice.includes('could not') ? 'error' : 'success'}>{notice}</Alert>}
         {formError && <Alert>{formError}</Alert>}
@@ -344,7 +344,7 @@ function Section({
 
 function FormSkeleton() {
   return (
-    <div role="status" aria-label="Loading form" className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div role="status" aria-label="Loading form" className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <Skeleton className="h-96 rounded-2xl" />
       <Skeleton className="h-64 rounded-2xl" />
     </div>

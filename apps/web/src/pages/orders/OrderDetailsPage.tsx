@@ -69,7 +69,7 @@ export function OrderDetailsPage() {
                 Placed {formatDateTime(order.data.createdAt)} · {ORDER_STATUS_DESCRIPTIONS[order.data.status]}
               </p>
 
-              <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_20rem]">
+              <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
                 <div className="space-y-6">
                   <section className={card}>
                     <h2 className="font-semibold text-navy-900">Items</h2>

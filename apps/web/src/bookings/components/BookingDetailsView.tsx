@@ -55,7 +55,7 @@ export function BookingDetailsView({ booking, admin = false, onChange, onReload 
   ]
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="space-y-6">
         {notice && <Alert tone="success">{notice}</Alert>}
         {error && !confirmCancel && <Alert>{error}</Alert>}

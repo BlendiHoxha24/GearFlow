@@ -4,7 +4,7 @@ import { cartCount, useCart } from '../cart/cart-store'
 import { Logo } from './Logo'
 
 const navLink =
-  'rounded-lg px-3 py-2 transition hover:bg-navy-900/5 hover:text-navy-900 focus-visible:outline-2 focus-visible:outline-forest-500'
+  'rounded-lg px-2.5 py-2 whitespace-nowrap transition hover:bg-navy-900/5 hover:text-navy-900 focus-visible:outline-2 focus-visible:outline-forest-500 sm:px-3'
 
 export function SiteHeader({ showSectionLinks = false }: { showSectionLinks?: boolean }) {
   const auth = useAuth()
@@ -12,12 +12,12 @@ export function SiteHeader({ showSectionLinks = false }: { showSectionLinks?: bo
 
   return (
     <header className="sticky top-0 z-20 border-b border-navy-900/5 bg-sand-50/80 backdrop-blur-md">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
+      <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <Link to="/" aria-label="GearFlow home">
           <Logo />
         </Link>
 
-        <div className="flex items-center gap-1 text-sm font-medium text-navy-600">
+        <div className="flex min-w-0 items-center gap-0.5 text-sm font-medium text-navy-600 sm:gap-1">
           <Link to="/equipment" className={navLink}>
             Equipment
           </Link>
@@ -76,7 +76,8 @@ export function SiteHeader({ showSectionLinks = false }: { showSectionLinks?: bo
               </Link>
               <Link
                 to="/register"
-                className="ml-1 rounded-xl bg-navy-900 px-4 py-2 font-semibold text-sand-50 shadow-sm transition hover:bg-navy-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-500"
+                // On phones "Sign in" is enough (the sign-in page links to registration).
+                className="ml-1 hidden rounded-xl bg-navy-900 px-4 py-2 font-semibold whitespace-nowrap text-sand-50 shadow-sm transition hover:bg-navy-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-500 sm:inline-block"
               >
                 Get started
               </Link>

@@ -7,7 +7,7 @@ import type { RecentBooking } from '../types'
 
 export function RecentBookingsTable({ items }: { items: RecentBooking[] }) {
   return (
-    <div className="-mx-5 overflow-x-auto sm:-mx-6">
+    <div className="relative -mx-5 overflow-x-auto sm:-mx-6">
       <table className="w-full min-w-[720px] text-left text-sm">
         <thead className="border-y border-navy-100 bg-sand-50 text-xs font-medium tracking-wide text-navy-500 uppercase">
           <tr>

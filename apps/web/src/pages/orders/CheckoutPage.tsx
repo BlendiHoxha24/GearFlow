@@ -183,7 +183,7 @@ export function CheckoutPage() {
 
   return (
     <Shell>
-      <div className="grid gap-8 lg:grid-cols-[1fr_24rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="space-y-6">
           <section className={card} aria-labelledby="delivery-details">
             <h2 id="delivery-details" className="font-semibold text-navy-900">
