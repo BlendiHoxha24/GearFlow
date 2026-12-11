@@ -415,10 +415,13 @@ describe('BookingsService', () => {
   describe('availability', () => {
     it('returns free units for active products', async () => {
       const { service, prisma } = setup();
-      prisma.product.findUnique.mockResolvedValue({ id: PRODUCT_ID, status: 'ACTIVE', quantity: 3 });
-      prisma.booking.findMany.mockResolvedValue([
-        { startDate: d('2026-12-11'), endDate: d('2026-12-11'), quantity: 2 },
-      ]);
+      // Product and overlapping reservations come back from one query.
+      prisma.product.findUnique.mockResolvedValue({
+        id: PRODUCT_ID,
+        status: 'ACTIVE',
+        quantity: 3,
+        bookings: [{ startDate: d('2026-12-11'), endDate: d('2026-12-11'), quantity: 2 }],
+      });
 
       await expect(
         service.availability({ productId: PRODUCT_ID, startDate: '2026-12-10', endDate: '2026-12-12' }),
@@ -430,6 +433,13 @@ describe('BookingsService', () => {
         stock: 3,
         available: 1,
       });
+      // Only reserving bookings that overlap the period count.
+      expect(prisma.product.findUnique.mock.calls[0][0].select.bookings.where).toEqual({
+        status: { in: ['PENDING', 'CONFIRMED', 'ACTIVE'] },
+        startDate: { lte: d('2026-12-12') },
+        endDate: { gte: d('2026-12-10') },
+      });
+      expect(prisma.booking.findMany).not.toHaveBeenCalled();
     });
 
     it('hides inactive products', async () => {

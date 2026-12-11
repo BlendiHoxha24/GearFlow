@@ -103,8 +103,19 @@ describe('JwtAuthGuard', () => {
     await expect(
       guard.canActivate(contextFor({ cookies: { [AUTH_COOKIE_NAME]: token } })),
     ).rejects.toThrow('Your session is invalid or has expired');
+    // Both lookups run in parallel (one round trip); the revocation still wins.
     expect(revocations.isRevoked).toHaveBeenCalledWith('token-1');
-    expect(users.findPublicById).not.toHaveBeenCalled();
+  });
+
+  it('rejects a revoked token on public routes too (treated as signed out)', async () => {
+    revocations.isRevoked.mockResolvedValue(true);
+    users.findPublicById.mockResolvedValue(user);
+    const token = await jwt.signAsync({ sub: user.id, role: user.role }, { jwtid: 'token-2' });
+    const request: Partial<AuthenticatedRequest> = { cookies: { [AUTH_COOKIE_NAME]: token } };
+    reflector.getAllAndOverride.mockReturnValue(true);
+
+    await expect(guard.canActivate(contextFor(request))).resolves.toBe(true);
+    expect(request.user).toBeUndefined();
   });
 
   it('rejects a validly signed token without an ID', async () => {

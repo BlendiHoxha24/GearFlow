@@ -12,6 +12,10 @@ generator client {
   output              = "../src/generated/prisma"
   moduleFormat        = "esm"
   importFileExtension = "js"
+  /// Load `include`d relations in the same SQL statement (lateral joins) instead of
+  /// one extra query per relation. Each round trip to a remote database costs real
+  /// time (≈140 ms on the free Render → Neon setup), so this matters for every list.
+  previewFeatures     = ["relationJoins"]
 }
 
 datasource db {

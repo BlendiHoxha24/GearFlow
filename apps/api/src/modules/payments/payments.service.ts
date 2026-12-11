@@ -399,7 +399,8 @@ export class PaymentsService {
       // Customers only see payments for their own bookings.
       ...(isAdmin(user) ? {} : { booking: { userId: user.id } }),
     };
-    const [total, payments] = await this.prisma.$transaction([
+    // Count and page run in parallel: one round trip instead of BEGIN + 2 queries + COMMIT.
+    const [total, payments] = await Promise.all([
       this.prisma.payment.count({ where }),
       this.prisma.payment.findMany({
         where,

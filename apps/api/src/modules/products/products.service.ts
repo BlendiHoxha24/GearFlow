@@ -72,7 +72,9 @@ export class ProductsService {
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
     const where = this.buildWhere(query, viewer);
 
-    const [total, products] = await this.prisma.$transaction([
+    // Count and page run in parallel: one round trip instead of BEGIN + 2 queries + COMMIT.
+
+    const [total, products] = await Promise.all([
       this.prisma.product.count({ where }),
       this.prisma.product.findMany({
         where,

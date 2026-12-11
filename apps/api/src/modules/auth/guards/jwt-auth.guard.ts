@@ -72,7 +72,11 @@ export class JwtAuthGuard implements CanActivate {
     }
     // Every token GearFlow issues has an ID; one without can't be revoked, so refuse it.
     if (typeof payload.jti !== 'string' || payload.jti.length === 0) return null;
-    if (await this.revocations.isRevoked(payload.jti)) return null;
-    return this.users.findPublicById(payload.sub);
+    // Independent lookups, run in parallel: one database round trip on every request.
+    const [revoked, user] = await Promise.all([
+      this.revocations.isRevoked(payload.jti),
+      this.users.findPublicById(payload.sub),
+    ]);
+    return revoked ? null : user;
   }
 }

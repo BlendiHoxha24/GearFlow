@@ -184,8 +184,11 @@ describe('OrdersService', () => {
       const { service, prisma } = setup();
       prisma.product.findMany.mockResolvedValue([product({ status: 'INACTIVE' }), drone()]);
       // The only drone is already booked for these dates.
-      prisma.booking.findMany.mockImplementation(async ({ where }: { where: { productId: string } }) =>
-        where.productId === DRONE ? [{ startDate: d('2026-12-11'), endDate: d('2026-12-11'), quantity: 1 }] : [],
+      // Stock for all products is loaded with one query.
+      prisma.booking.findMany.mockImplementation(async ({ where }: { where: { productId: { in: string[] } } }) =>
+        where.productId.in.includes(DRONE)
+          ? [{ productId: DRONE, startDate: d('2026-12-11'), endDate: d('2026-12-11'), quantity: 1 }]
+          : [],
       );
 
       const quote = await service.quote(cart);
@@ -289,8 +292,10 @@ describe('OrdersService', () => {
 
     it('refuses the whole order when any item is no longer available, without writing anything', async () => {
       const { service, prisma } = setup();
-      prisma.booking.findMany.mockImplementation(async ({ where }: { where: { productId: string } }) =>
-        where.productId === CAMERA ? [{ startDate: d('2026-12-10'), endDate: d('2026-12-12'), quantity: 2 }] : [],
+      prisma.booking.findMany.mockImplementation(async ({ where }: { where: { productId: { in: string[] } } }) =>
+        where.productId.in.includes(CAMERA)
+          ? [{ productId: CAMERA, startDate: d('2026-12-10'), endDate: d('2026-12-12'), quantity: 2 }]
+          : [],
       );
 
       const error = await service.create(createDto(), customer).catch((e: unknown) => e);

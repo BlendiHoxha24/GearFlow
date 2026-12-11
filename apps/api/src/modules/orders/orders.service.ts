@@ -20,7 +20,7 @@ import {
   ProductStatus,
   Role,
 } from '../../generated/prisma/client.js';
-import { freeUnits, lockProducts } from '../bookings/booking-availability.js';
+import { freeUnitsForProducts, lockProducts } from '../bookings/booking-availability.js';
 import { calculateBookingTotals, validateRentalPeriod } from '../bookings/booking-calculations.js';
 import { rentalDays, toDbDate, todayIn } from '../bookings/booking-dates.js';
 import { BOOKING_CLOCK, type Clock } from '../bookings/bookings.service.js';
@@ -161,8 +161,8 @@ export class OrdersService {
   /** Prices a cart without reserving anything. Unavailable items are reported, not rejected. */
   async quote(dto: OrderCartDto): Promise<QuoteResponse> {
     this.assertPeriod(dto.startDate, dto.endDate);
-    const settings = await this.delivery.config();
-    const lines = await this.priceLines(this.prisma, dto);
+    // Settings and prices are independent: load them in parallel.
+    const [settings, lines] = await Promise.all([this.delivery.config(), this.priceLines(this.prisma, dto)]);
     const byIndex = new Map(lines.map((line) => [line.index, line]));
     const valid = lines.filter((line) => line.problem === null);
     const totals = this.totals(valid, settings, null);
@@ -352,7 +352,8 @@ export class OrdersService {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
     const where = this.buildWhere(query, user);
-    const [total, orders] = await this.prisma.$transaction([
+    // Count and page run in parallel: one round trip instead of BEGIN + 2 queries + COMMIT.
+    const [total, orders] = await Promise.all([
       this.prisma.order.count({ where }),
       this.prisma.order.findMany({
         where,
@@ -467,6 +468,8 @@ export class OrdersService {
       select: productSelect,
     });
     const byId = new Map(products.map((p) => [p.id, p]));
+    // Stock for every product in one query (not one query per cart item).
+    const freeByProduct = await freeUnitsForProducts(db, products, dto.startDate, dto.endDate);
     const lines: PricedLine[] = [];
 
     for (const [index, item] of dto.items.entries()) {
@@ -480,7 +483,7 @@ export class OrdersService {
         startDate: dto.startDate,
         endDate: dto.endDate,
       });
-      const available = await freeUnits(db, product, dto.startDate, dto.endDate);
+      const available = freeByProduct.get(product.id) ?? 0;
 
       let problem: QuoteProblem | null = null;
       let message: string | null = null;

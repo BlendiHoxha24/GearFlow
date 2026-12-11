@@ -21,11 +21,12 @@ import {
 } from '../../generated/prisma/client.js';
 import type { PublicUser } from '../users/user.types.js';
 import { freeUnits, lockProducts } from './booking-availability.js';
-import { calculateBookingTotals, validateRentalPeriod } from './booking-calculations.js';
+import { availableUnits, calculateBookingTotals, validateRentalPeriod } from './booking-calculations.js';
 import { fromDbDate, rentalDays, toDbDate, todayIn } from './booking-dates.js';
 import {
   bookingPermissions,
   canEdit,
+  RESERVING_STATUSES,
   transitionError,
   type Actor,
 } from './booking-rules.js';
@@ -104,9 +105,22 @@ export class BookingsService {
   async availability(query: AvailabilityQueryDto): Promise<AvailabilityResponse> {
     this.assertPeriod(query.startDate, query.endDate, this.today());
 
+    // Product and its overlapping reservations in one query (one database round trip).
     const product = await this.prisma.product.findUnique({
       where: { id: query.productId },
-      select: { id: true, status: true, quantity: true },
+      select: {
+        id: true,
+        status: true,
+        quantity: true,
+        bookings: {
+          where: {
+            status: { in: RESERVING_STATUSES },
+            startDate: { lte: toDbDate(query.endDate) },
+            endDate: { gte: toDbDate(query.startDate) },
+          },
+          select: { startDate: true, endDate: true, quantity: true },
+        },
+      },
     });
     if (!product || product.status !== ProductStatus.ACTIVE) {
       throw new NotFoundException(PRODUCT_UNAVAILABLE);
@@ -118,7 +132,16 @@ export class BookingsService {
       endDate: query.endDate,
       days: rentalDays(query.startDate, query.endDate),
       stock: product.quantity,
-      available: await this.freeUnits(this.prisma, product, query.startDate, query.endDate),
+      available: availableUnits(
+        product.quantity,
+        product.bookings.map((b) => ({
+          startDate: fromDbDate(b.startDate),
+          endDate: fromDbDate(b.endDate),
+          quantity: b.quantity,
+        })),
+        query.startDate,
+        query.endDate,
+      ),
     };
   }
 
@@ -188,7 +211,9 @@ export class BookingsService {
     const pageSize = query.pageSize ?? DEFAULT_PAGE_SIZE;
     const where = this.buildWhere(query, user);
 
-    const [total, bookings] = await this.prisma.$transaction([
+    // Count and page run in parallel: one round trip instead of BEGIN + 2 queries + COMMIT.
+
+    const [total, bookings] = await Promise.all([
       this.prisma.booking.count({ where }),
       this.prisma.booking.findMany({
         where,
