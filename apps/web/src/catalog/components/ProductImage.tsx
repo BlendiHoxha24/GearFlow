@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { assetUrl } from '../../lib/api'
+import { responsiveSrcSet } from '../image-urls'
 import type { ProductImage as ProductImageData } from '../types'
 
 /** Product photo with a neutral placeholder when there is no image (or it fails to load). */
@@ -7,12 +8,16 @@ export function ProductImage({
   image,
   alt,
   className = '',
-  sizes,
+  sizes = '160px',
+  priority = false,
 }: {
   image?: ProductImageData
   alt: string
   className?: string
+  /** Rendered width, so the browser picks the right candidate. Small thumbnail by default. */
   sizes?: string
+  /** For images visible without scrolling: load at once, with high priority. */
+  priority?: boolean
 }) {
   const [failedUrl, setFailedUrl] = useState<string>()
   const url = image?.url
@@ -31,15 +36,19 @@ export function ProductImage({
     )
   }
 
+  const src = assetUrl(url)
+  const srcSet = responsiveSrcSet(src)
   return (
     <img
-      src={assetUrl(url)}
+      src={src}
+      srcSet={srcSet}
+      sizes={srcSet ? sizes : undefined}
       alt={image?.altText || alt}
-      loading="lazy"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : undefined}
       decoding="async"
-      sizes={sizes}
       onError={() => setFailedUrl(url)}
-      className={`object-cover ${className}`}
+      className={`bg-sand-100 object-cover ${className}`}
     />
   )
 }

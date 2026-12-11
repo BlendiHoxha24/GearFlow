@@ -53,3 +53,13 @@
     @apply bg-forest-200 text-navy-900;
   }
 }
+
+/* Navigation progress bar (RootLayout). */
+@keyframes gf-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}

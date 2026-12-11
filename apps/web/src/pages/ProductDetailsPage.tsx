@@ -11,11 +11,12 @@ import { SiteFooter } from '../components/SiteFooter'
 import { SiteHeader } from '../components/SiteHeader'
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/States'
 import { useApiQuery } from '../hooks/useApiQuery'
+import { CATALOGUE_MAX_AGE_MS } from '../lib/query-cache'
 import { formatPrice } from '../lib/format'
 
 export function ProductDetailsPage() {
   const { id = '' } = useParams()
-  const product = useApiQuery(`product:${id}`, (signal) => getProduct(id, signal))
+  const product = useApiQuery(`product:${id}`, (signal) => getProduct(id, signal), { cacheMaxAgeMs: CATALOGUE_MAX_AGE_MS })
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -87,11 +88,17 @@ function ProductDetails({ product }: { product: Product }) {
   ]
 
   return (
-    <div className="grid gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       {/* Gallery */}
       <div>
         <div className="aspect-[4/3] overflow-hidden rounded-3xl border border-navy-100 bg-sand-100">
-          <ProductImage image={image} alt={product.name} className="size-full" />
+          <ProductImage
+            image={image}
+            alt={product.name}
+            sizes="(min-width: 1152px) 600px, (min-width: 1024px) 52vw, 92vw"
+            priority
+            className="size-full"
+          />
         </div>
         {product.images.length > 1 && (
           <ul className="mt-4 grid grid-cols-5 gap-3" aria-label="Product photos">

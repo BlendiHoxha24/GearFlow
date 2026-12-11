@@ -3,7 +3,8 @@ import { formatPrice } from '../../lib/format'
 import type { Product } from '../types'
 import { ProductImage } from './ProductImage'
 
-export function ProductCard({ product }: { product: Product }) {
+/** `priority`: the card is visible without scrolling (first row), so its photo loads first. */
+export function ProductCard({ product, priority = false }: { product: Product; priority?: boolean }) {
   const subtitle = [product.brand, product.model].filter(Boolean).join(' · ')
 
   return (
@@ -15,6 +16,8 @@ export function ProductCard({ product }: { product: Product }) {
         <ProductImage
           image={product.images[0]}
           alt={product.name}
+          sizes="(min-width: 1152px) 352px, (min-width: 1024px) 31vw, (min-width: 640px) 46vw, 92vw"
+          priority={priority}
           className="size-full transition duration-500 group-hover:scale-[1.03]"
         />
         <span className="absolute top-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-navy-700 shadow-sm backdrop-blur">

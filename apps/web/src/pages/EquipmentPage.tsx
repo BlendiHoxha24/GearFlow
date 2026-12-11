@@ -11,6 +11,7 @@ import { FilterSelect } from '../components/ui/FormControls'
 import { Pagination } from '../components/ui/Pagination'
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/States'
 import { useApiQuery } from '../hooks/useApiQuery'
+import { CATALOGUE_MAX_AGE_MS } from '../lib/query-cache'
 
 const PAGE_SIZE = 12
 
@@ -19,8 +20,8 @@ export function EquipmentPage() {
   const query = { ...parseProductQuery(searchParams), pageSize: PAGE_SIZE }
   const queryKey = JSON.stringify(query)
 
-  const products = useApiQuery(queryKey, (signal) => listProducts(query, signal))
-  const categories = useApiQuery('categories', (signal) => listCategories(signal))
+  const products = useApiQuery(queryKey, (signal) => listProducts(query, signal), { cacheMaxAgeMs: CATALOGUE_MAX_AGE_MS })
+  const categories = useApiQuery('categories', (signal) => listCategories(signal), { cacheMaxAgeMs: CATALOGUE_MAX_AGE_MS })
 
   const update = (changes: Record<string, string | number | undefined>) =>
     setSearchParams(updateQueryParams(searchParams, changes))
@@ -56,6 +57,9 @@ export function EquipmentPage() {
               <div className="flex flex-wrap items-start gap-3">
                 <FilterSelect
                   label="Category"
+                  // Fixed width: native selects grow to their longest option, which
+                  // would shift the layout when the categories arrive.
+                  className="min-w-0 flex-1 sm:w-60 sm:flex-none"
                   value={query.categoryId ?? ''}
                   onChange={(e) => update({ categoryId: e.target.value })}
                   disabled={!categories.data}
@@ -69,6 +73,7 @@ export function EquipmentPage() {
                 </FilterSelect>
                 <FilterSelect
                   label="Sort by"
+                  className="min-w-0 flex-1 sm:w-48 sm:flex-none"
                   value={query.sort ?? 'newest'}
                   onChange={(e) =>
                     update({ sort: e.target.value === 'newest' ? undefined : e.target.value })
@@ -121,9 +126,9 @@ export function EquipmentPage() {
           ) : (
             <div className={products.loading ? 'opacity-60 transition-opacity' : ''} aria-busy={products.loading}>
               <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {products.data.items.map((product) => (
+                {products.data.items.map((product, index) => (
                   <li key={product.id} className="flex">
-                    <ProductCard product={product} />
+                    <ProductCard product={product} priority={index < 3} />
                   </li>
                 ))}
               </ul>

@@ -1,3 +1,4 @@
+import { trackRequest } from './api-activity'
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(
   /\/$/,
   '',
@@ -69,10 +70,6 @@ export function assetUrl(path: string): string {
 }
 
 /**
- * Sends a request to the GearFlow API. Cookies are always included so the
- * HTTP-only session cookie travels with every request.
- */
-/**
  * Statuses a proxy returns while the API is starting (free hosting puts it to
  * sleep when idle). Safe GET requests are retried a few times instead of failing,
  * but only when the response did not come from the API itself.
@@ -89,11 +86,23 @@ const wait = (ms: number, signal?: AbortSignal) =>
     })
   })
 
-export async function apiRequest<T>(
-  path: string,
-  options: { method?: string; body?: JsonBody | FormData; signal?: AbortSignal } = {},
-  attempt = 0,
-): Promise<T> {
+type RequestOptions = { method?: string; body?: JsonBody | FormData; signal?: AbortSignal }
+
+/**
+ * Sends a request to the GearFlow API. Cookies are always included so the
+ * HTTP-only session cookie travels with every request. Long waits (including
+ * retries while the API wakes up) are reported to api-activity.
+ */
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const done = trackRequest()
+  try {
+    return await send<T>(path, options, 0)
+  } finally {
+    done()
+  }
+}
+
+async function send<T>(path: string, options: RequestOptions, attempt: number): Promise<T> {
   const isForm = options.body instanceof FormData
   const method = options.method ?? 'GET'
   let res: Response
@@ -123,7 +132,7 @@ export async function apiRequest<T>(
   // starting up. JSON errors are real answers from the API and are never retried.
   if (method === 'GET' && !isJson && RETRYABLE_STATUSES.has(res.status) && attempt < RETRY_DELAYS_MS.length) {
     await wait(RETRY_DELAYS_MS[attempt], options.signal)
-    return apiRequest<T>(path, options, attempt + 1)
+    return send<T>(path, options, attempt + 1)
   }
 
   if (res.status === 204) return undefined as T
