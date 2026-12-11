@@ -1,0 +1,47 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import { json, mockFetch } from '../test/fetch-mock'
+import { testUser } from '../test/render-with-auth'
+import { AuthProvider } from './AuthProvider'
+import { useAuth } from './useAuth'
+
+function Status() {
+  const auth = useAuth()
+  return <p>{auth.status === 'authenticated' ? `signed in as ${auth.user.email}` : auth.status}</p>
+}
+
+describe('AuthProvider', () => {
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  it('treats { user: null } from GET /auth/me as signed out (no error response)', async () => {
+    mockFetch({ 'GET /api/v1/auth/me': () => json(200, { user: null }) })
+    render(
+      <AuthProvider>
+        <Status />
+      </AuthProvider>,
+    )
+    expect(await screen.findByText('unauthenticated')).toBeInTheDocument()
+  })
+
+  it('recognises a signed-in user', async () => {
+    mockFetch({ 'GET /api/v1/auth/me': () => json(200, { user: testUser }) })
+    render(
+      <AuthProvider>
+        <Status />
+      </AuthProvider>,
+    )
+    expect(await screen.findByText(`signed in as ${testUser.email}`)).toBeInTheDocument()
+  })
+
+  it('still treats a 401 as signed out (older API versions)', async () => {
+    mockFetch({ 'GET /api/v1/auth/me': () => json(401, { message: 'Authentication required' }) })
+    render(
+      <AuthProvider>
+        <Status />
+      </AuthProvider>,
+    )
+    expect(await screen.findByText('unauthenticated')).toBeInTheDocument()
+  })
+})

@@ -1,4 +1,5 @@
 import { ConfigService } from '@nestjs/config';
+import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { Request, Response } from 'express';
 import { Role } from '../../generated/prisma/client.js';
@@ -6,6 +7,7 @@ import { AuthCookieService } from './auth-cookie.service.js';
 import { AUTH_COOKIE_NAME } from './auth.constants.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { IS_PUBLIC_KEY } from './decorators/public.decorator.js';
 
 const user = {
   id: 'user-1',
@@ -100,6 +102,20 @@ describe('AuthController', () => {
   });
 
   it('me returns the current user', () => {
-    expect(controller.me(user)).toEqual({ user });
+    expect(controller.me({ user } as never)).toEqual({ user });
+  });
+
+  it('me reports a signed-out visitor as { user: null } (not an error)', () => {
+    expect(controller.me({} as never)).toEqual({ user: null });
+  });
+
+  it('me is public, so signing out is not reported as a 401', () => {
+    expect(
+      new Reflector().get(
+        IS_PUBLIC_KEY,
+        Object.getOwnPropertyDescriptor(AuthController.prototype, 'me')
+          ?.value as object,
+      ),
+    ).toBe(true);
   });
 });

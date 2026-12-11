@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ApiError } from '../lib/api'
+import { clearCache } from '../lib/query-cache'
 import { AuthContext, type AuthContextValue } from './auth-context'
 import {
   fetchCurrentUser,
@@ -19,7 +20,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const checkSession = useCallback(async (signal?: AbortSignal) => {
     try {
       const user = await fetchCurrentUser(signal)
-      setState({ status: 'authenticated', user })
+      setState(user ? { status: 'authenticated', user } : { status: 'unauthenticated', user: null })
     } catch (error) {
       if (signal?.aborted) return
       const sessionRejected = error instanceof ApiError && error.status === 401
@@ -54,6 +55,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', onFocus)
     return () => document.removeEventListener('visibilitychange', onFocus)
   }, [checkSession])
+
+  // Cached catalogue responses depend on who is signed in (admins also see
+  // inactive products), so they are dropped whenever the identity changes.
+  const identity = state.status === 'authenticated' ? `${state.user.id}:${state.user.role}` : state.status
+  useEffect(() => {
+    clearCache()
+  }, [identity])
 
   const login = useCallback(async (input: LoginInput) => {
     const user = await loginRequest(input)

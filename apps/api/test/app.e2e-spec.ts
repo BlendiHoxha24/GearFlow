@@ -183,18 +183,18 @@ describe('GearFlow API (e2e)', () => {
   });
 
   describe('auth', () => {
-    it('GET /api/v1/auth/me requires a session', async () => {
-      const res = await request(app.getHttpServer())
-        .get('/api/v1/auth/me')
-        .expect(401);
-      expect(res.body.message).toBe('Authentication required');
+    it('GET /api/v1/auth/me reports a signed-out visitor without an error', async () => {
+      const res = await request(app.getHttpServer()).get('/api/v1/auth/me').expect(200);
+      expect(res.body).toEqual({ user: null });
+      expect(res.headers['cache-control']).toBe('no-store');
     });
 
-    it('GET /api/v1/auth/me rejects an invalid session cookie', async () => {
-      await request(app.getHttpServer())
+    it('GET /api/v1/auth/me treats an invalid session cookie as signed out', async () => {
+      const res = await request(app.getHttpServer())
         .get('/api/v1/auth/me')
         .set('Cookie', 'gf_session=not.a.jwt')
-        .expect(401);
+        .expect(200);
+      expect(res.body).toEqual({ user: null });
     });
 
     it('POST /api/v1/auth/register validates the payload', async () => {

@@ -5,8 +5,9 @@ interface UserResponse {
   user: User
 }
 
-export async function fetchCurrentUser(signal?: AbortSignal): Promise<User> {
-  const { user } = await apiRequest<UserResponse>('/auth/me', { signal })
+/** The signed-in user, or null when signed out (the API answers 200 either way). */
+export async function fetchCurrentUser(signal?: AbortSignal): Promise<User | null> {
+  const { user } = await apiRequest<{ user: User | null }>('/auth/me', { signal })
   return user
 }
 

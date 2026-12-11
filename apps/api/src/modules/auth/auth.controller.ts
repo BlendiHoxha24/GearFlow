@@ -14,8 +14,8 @@ import type { Request, Response } from 'express';
 import type { PublicUser } from '../users/user.types.js';
 import { AuthCookieService } from './auth-cookie.service.js';
 import { AUTH_COOKIE_NAME, AUTH_RATE_LIMIT } from './auth.constants.js';
+import type { AuthenticatedRequest } from './auth.types.js';
 import { AuthService } from './auth.service.js';
-import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -74,10 +74,16 @@ export class AuthController {
     this.cookies.clear(res);
   }
 
-  /** GET /api/v1/auth/me: returns the user for the current session. */
+  /**
+   * GET /api/v1/auth/me: the user for the current session, or `{ user: null }`
+   * when signed out. Being signed out is a normal state, not an error, so this
+   * answers 200 either way (browsers log every 4xx as a console error). Invalid,
+   * expired and revoked sessions are treated as signed out by the global guard.
+   */
+  @Public()
   @Get('me')
   @Header('Cache-Control', 'no-store')
-  me(@CurrentUser() user: PublicUser): UserResponse {
-    return { user };
+  me(@Req() req: AuthenticatedRequest): { user: PublicUser | null } {
+    return { user: req.user ?? null };
   }
 }
