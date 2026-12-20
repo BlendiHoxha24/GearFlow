@@ -453,7 +453,8 @@ Base URL: `http://localhost:3000/api/v1`.
 | POST | `/auth/register` | Public | `{ email, password, firstName, lastName, phone? }` → `201 { user }` (always a customer) |
 | POST | `/auth/login` | Public | `{ email, password }` → `200 { user }` |
 | POST | `/auth/logout` | Public | Revokes the session token on the server and clears the cookie → `204` |
-| GET | `/auth/me` | Signed in | Current user |
+| GET | `/auth/me` | Signed in | Current user (`401` when signed out) |
+| GET | `/auth/session` | Public | `200 { user }`, or `{ user: null }` when signed out. Used by the web app on load |
 
 ### Catalogue
 

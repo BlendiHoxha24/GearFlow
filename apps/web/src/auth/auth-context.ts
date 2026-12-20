@@ -5,7 +5,7 @@ export type AuthContextValue = AuthState & {
   login: (input: LoginInput) => Promise<User>
   register: (input: RegisterInput) => Promise<User>
   logout: () => Promise<void>
-  /** Re-checks the session with GET /auth/me. */
+  /** Re-checks the session with GET /auth/session. */
   refresh: () => Promise<void>
 }
 

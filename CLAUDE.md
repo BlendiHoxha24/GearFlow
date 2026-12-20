@@ -34,4 +34,5 @@ Live demo: Netlify (`geerflow.netlify.app`) proxies `/api` and `/uploads` to Ren
 - **Web tests:** Vitest globals with a realpath `test.root` (drive-letter casing). The Leaflet map is mocked in page tests.
 - **Prisma 7:** the CLI reads `apps/api/prisma.config.ts`, where `DATABASE_URL` is optional (generate needs no DB). Migrations are hand-checked with `prisma migrate diff --from-config-datasource`.
 - **`npm audit`:** it reports `effect` through the Prisma CLI (dev tooling only). Don't downgrade Prisma to silence it.
+- **Deploy order:** Render and Netlify deploy separately, and either can lag or fail. Keep API responses compatible with the web version already live: add an endpoint or field, don't change an existing one.
 - **Free tier:** Render sleeps when idle, so the first request after a pause is slow. Render (Oregon) and Neon (Frankfurt) are far apart, so every query round trip costs about 140 ms in production.

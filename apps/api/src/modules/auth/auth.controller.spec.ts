@@ -102,20 +102,25 @@ describe('AuthController', () => {
   });
 
   it('me returns the current user', () => {
-    expect(controller.me({ user } as never)).toEqual({ user });
+    expect(controller.me(user)).toEqual({ user });
   });
 
-  it('me reports a signed-out visitor as { user: null } (not an error)', () => {
-    expect(controller.me({} as never)).toEqual({ user: null });
+  it('session returns the current user', () => {
+    expect(controller.session({ user } as never)).toEqual({ user });
   });
 
-  it('me is public, so signing out is not reported as a 401', () => {
-    expect(
-      new Reflector().get(
+  it('session reports a signed-out visitor as { user: null } (not an error)', () => {
+    expect(controller.session({} as never)).toEqual({ user: null });
+  });
+
+  it('only session is public: me still answers 401 when signed out', () => {
+    const isPublic = (method: 'me' | 'session') =>
+      new Reflector().get<boolean | undefined>(
         IS_PUBLIC_KEY,
-        Object.getOwnPropertyDescriptor(AuthController.prototype, 'me')
-          ?.value as object,
-      ),
-    ).toBe(true);
+        Object.getOwnPropertyDescriptor(AuthController.prototype, method)
+          ?.value as () => unknown,
+      );
+    expect(isPublic('session')).toBe(true);
+    expect(isPublic('me')).toBeUndefined();
   });
 });

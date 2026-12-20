@@ -16,6 +16,7 @@ import { AuthCookieService } from './auth-cookie.service.js';
 import { AUTH_COOKIE_NAME, AUTH_RATE_LIMIT } from './auth.constants.js';
 import type { AuthenticatedRequest } from './auth.types.js';
 import { AuthService } from './auth.service.js';
+import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
@@ -68,22 +69,33 @@ export class AuthController {
   @Public()
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
-  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
+  async logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
     const token: unknown = req.cookies?.[AUTH_COOKIE_NAME];
     await this.auth.logout(typeof token === 'string' ? token : undefined);
     this.cookies.clear(res);
   }
 
-  /**
-   * GET /api/v1/auth/me: the user for the current session, or `{ user: null }`
-   * when signed out. Being signed out is a normal state, not an error, so this
-   * answers 200 either way (browsers log every 4xx as a console error). Invalid,
-   * expired and revoked sessions are treated as signed out by the global guard.
-   */
-  @Public()
+  /** GET /api/v1/auth/me: the user for the current session, or 401 when signed out. */
   @Get('me')
   @Header('Cache-Control', 'no-store')
-  me(@Req() req: AuthenticatedRequest): { user: PublicUser | null } {
+  me(@CurrentUser() user: PublicUser): UserResponse {
+    return { user };
+  }
+
+  /**
+   * GET /api/v1/auth/session: the user for the current session, or `{ user: null }`
+   * when signed out. The web app asks this on every load, where being signed out is
+   * a normal state, not an error (browsers log every 4xx as a console error).
+   * Separate from /auth/me because the web app and the API deploy independently:
+   * changing the /auth/me response breaks web versions that are still being served.
+   */
+  @Public()
+  @Get('session')
+  @Header('Cache-Control', 'no-store')
+  session(@Req() req: AuthenticatedRequest): { user: PublicUser | null } {
     return { user: req.user ?? null };
   }
 }

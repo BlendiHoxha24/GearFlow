@@ -11,7 +11,7 @@ import {
 import type { AuthState, LoginInput, RegisterInput } from './types'
 
 /**
- * Holds the signed-in user. On load it asks GET /auth/me whether the HTTP-only
+ * Holds the signed-in user. On load it asks GET /auth/session whether the HTTP-only
  * session cookie is valid. The token itself is never readable from JavaScript.
  */
 export function AuthProvider({ children }: { children: ReactNode }) {

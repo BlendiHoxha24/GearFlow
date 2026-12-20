@@ -15,8 +15,8 @@ describe('AuthProvider', () => {
     vi.unstubAllGlobals()
   })
 
-  it('treats { user: null } from GET /auth/me as signed out (no error response)', async () => {
-    mockFetch({ 'GET /api/v1/auth/me': () => json(200, { user: null }) })
+  it('treats { user: null } from GET /auth/session as signed out (no error response)', async () => {
+    mockFetch({ 'GET /api/v1/auth/session': () => json(200, { user: null }) })
     render(
       <AuthProvider>
         <Status />
@@ -26,7 +26,7 @@ describe('AuthProvider', () => {
   })
 
   it('recognises a signed-in user', async () => {
-    mockFetch({ 'GET /api/v1/auth/me': () => json(200, { user: testUser }) })
+    mockFetch({ 'GET /api/v1/auth/session': () => json(200, { user: testUser }) })
     render(
       <AuthProvider>
         <Status />
@@ -35,13 +35,27 @@ describe('AuthProvider', () => {
     expect(await screen.findByText(`signed in as ${testUser.email}`)).toBeInTheDocument()
   })
 
-  it('still treats a 401 as signed out (older API versions)', async () => {
-    mockFetch({ 'GET /api/v1/auth/me': () => json(401, { message: 'Authentication required' }) })
-    render(
-      <AuthProvider>
-        <Status />
-      </AuthProvider>,
-    )
-    expect(await screen.findByText('unauthenticated')).toBeInTheDocument()
+  describe('with an API that has no /auth/session yet', () => {
+    const noSession = { 'GET /api/v1/auth/session': () => json(404, { message: 'Not found' }) }
+
+    it('falls back to /auth/me for a signed-in user', async () => {
+      mockFetch({ ...noSession, 'GET /api/v1/auth/me': () => json(200, { user: testUser }) })
+      render(
+        <AuthProvider>
+          <Status />
+        </AuthProvider>,
+      )
+      expect(await screen.findByText(`signed in as ${testUser.email}`)).toBeInTheDocument()
+    })
+
+    it('treats a 401 from /auth/me as signed out', async () => {
+      mockFetch({ ...noSession, 'GET /api/v1/auth/me': () => json(401, { message: 'Authentication required' }) })
+      render(
+        <AuthProvider>
+          <Status />
+        </AuthProvider>,
+      )
+      expect(await screen.findByText('unauthenticated')).toBeInTheDocument()
+    })
   })
 })

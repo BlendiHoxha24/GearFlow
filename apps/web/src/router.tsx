@@ -69,7 +69,7 @@ export const router = createBrowserRouter([
         ],
       },
       {
-        // Requires a valid session (checked with GET /api/v1/auth/me).
+        // Requires a valid session (checked with GET /api/v1/auth/session).
         element: <ProtectedRoute />,
         children: [
           { path: '/account', lazy: pages.account },
