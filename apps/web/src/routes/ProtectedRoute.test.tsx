@@ -1,4 +1,4 @@
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { createAuthValue, renderWithAuth, testUser } from '../test/render-with-auth'
 import { GuestRoute, ProtectedRoute } from './ProtectedRoute'
 
@@ -31,6 +31,16 @@ describe('ProtectedRoute', () => {
 
     expect(screen.getByText('Login page')).toBeTruthy()
     expect(router.state.location.state).toEqual({ from: '/account?tab=profile' })
+  })
+
+  it('offers a retry instead of the sign-in page when the session could not be checked', () => {
+    const auth = createAuthValue({ status: 'unauthenticated', user: null, unverified: true })
+    renderWithAuth(routes, auth, ['/account'])
+
+    expect(screen.queryByText('Login page')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: /can’t reach GearFlow/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(auth.refresh).toHaveBeenCalled()
   })
 
   it('renders the page for signed-in users', () => {

@@ -29,11 +29,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       // A 401 ends the session. Other failures (offline, API restarting) only
       // matter for the first check; afterwards the current state is kept.
-      setState((prev) =>
-        sessionRejected || prev.status === 'loading'
-          ? { status: 'unauthenticated', user: null }
-          : prev,
-      )
+      setState((prev) => {
+        if (sessionRejected) return { status: 'unauthenticated', user: null }
+        return prev.status === 'loading' ? { status: 'unauthenticated', user: null, unverified: true } : prev
+      })
     }
   }, [])
 
@@ -84,9 +83,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'unauthenticated', user: null })
   }, [])
 
+  /** Asks the server again, e.g. after the first check failed because it was unreachable. */
+  const refresh = useCallback(() => {
+    setState((prev) => (prev.status === 'authenticated' ? prev : { status: 'loading', user: null }))
+    return checkSession()
+  }, [checkSession])
+
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, logout, refresh: () => checkSession() }),
-    [state, login, register, logout, checkSession],
+    () => ({ ...state, login, register, logout, refresh }),
+    [state, login, register, logout, refresh],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

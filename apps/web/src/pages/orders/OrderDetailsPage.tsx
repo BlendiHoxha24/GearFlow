@@ -33,6 +33,7 @@ export function OrderDetailsPage() {
           {order.error ? (
             <div className="mt-6">
               <ErrorState
+                pageTitle
                 title={order.error.status === 404 ? 'Order not found' : 'Couldn’t load this order'}
                 message={order.error.status === 404 ? 'This order doesn’t exist or isn’t yours.' : order.error.message}
                 onRetry={order.error.status === 404 ? undefined : order.reload}

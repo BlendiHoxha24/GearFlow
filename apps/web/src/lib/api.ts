@@ -158,7 +158,8 @@ async function send<T>(path: string, options: RequestOptions, attempt: number): 
       : body.message
     // The Vite dev proxy answers 500/502 with no JSON when the API is down.
     const message =
-      (isJson && serverMessage) ||
+      // The API's own 500 text ("Internal server error") says nothing useful to people.
+      (isJson && res.status !== 500 && serverMessage) ||
       FALLBACK_MESSAGES[res.status] ||
       `Request failed (${res.status})`
     throw new ApiError(message, res.status, body.errors ?? {}, typeof body.code === 'string' ? body.code : undefined)

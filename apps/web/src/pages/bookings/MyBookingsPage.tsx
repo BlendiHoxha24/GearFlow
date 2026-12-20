@@ -42,7 +42,7 @@ export function MyBookingsPage() {
               <ErrorState message={bookings.error.message} onRetry={bookings.reload} />
             ) : !bookings.data ? (
               <div role="status" aria-label="Loading bookings" className="space-y-3">
-                {Array.from({ length: 3 }, (_, i) => (
+                {Array.from({ length: 6 }, (_, i) => (
                   <Skeleton key={i} className="h-28 rounded-2xl" />
                 ))}
               </div>

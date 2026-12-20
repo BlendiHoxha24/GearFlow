@@ -4,6 +4,7 @@ import { useAuth } from '../auth/useAuth'
 import type { Role } from '../auth/types'
 import { safeRedirectPath } from '../auth/validation'
 import { FullPageSpinner } from '../components/ui/Spinner'
+import { ErrorState } from '../components/ui/States'
 
 interface ProtectedRouteProps {
   /** When set, only users with one of these roles may enter. */
@@ -18,6 +19,20 @@ export function ProtectedRoute({ roles, children }: ProtectedRouteProps) {
 
   if (auth.status === 'loading') {
     return <FullPageSpinner label="Checking your session…" />
+  }
+
+  // Not the same as signed out: asking for a password now would only confuse people.
+  if (auth.status === 'unauthenticated' && auth.unverified) {
+    return (
+      <main id="main" className="flex min-h-dvh flex-col items-center justify-center bg-sand-50 px-6">
+        <ErrorState
+          pageTitle
+          title="We can’t reach GearFlow right now"
+          message="You may still be signed in. Check your connection and try again."
+          onRetry={() => void auth.refresh()}
+        />
+      </main>
+    )
   }
 
   if (auth.status === 'unauthenticated') {

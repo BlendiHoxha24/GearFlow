@@ -8,19 +8,20 @@ import { PaymentReceipt } from '../../payments/components/PaymentReceipt'
 import { getPayment } from '../../payments/payments-api'
 import type { Payment } from '../../payments/types'
 
-function PaymentLoader({ children }: { children: (payment: Payment) => ReactNode }) {
+function PaymentLoader({ pageTitle, children }: { pageTitle?: boolean; children: (payment: Payment) => ReactNode }) {
   const { id = '' } = useParams()
   const payment = useApiQuery(`payment:${id}`, (signal) => getPayment(id, signal))
 
   if (payment.error) {
     return payment.error.status === 404 ? (
       <EmptyState
+        pageTitle={pageTitle}
         title="Payment not found"
         description="It doesn’t exist or you don’t have access to it."
         action={<Link to="/account/payments" className="text-sm font-semibold text-forest-700">Payment history</Link>}
       />
     ) : (
-      <ErrorState title="Couldn’t load this payment" message={payment.error.message} onRetry={payment.reload} />
+      <ErrorState pageTitle={pageTitle} title="Couldn’t load this payment" message={payment.error.message} onRetry={payment.reload} />
     )
   }
   if (!payment.data) {
@@ -49,7 +50,7 @@ function Shell({ children }: { children: ReactNode }) {
 export function PaymentSuccessPage() {
   return (
     <Shell>
-      <PaymentLoader>
+      <PaymentLoader pageTitle>
         {(payment) => (
           <div>
             <div className="text-center">

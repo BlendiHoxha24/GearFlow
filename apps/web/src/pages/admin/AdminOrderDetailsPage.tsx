@@ -32,6 +32,7 @@ export function AdminOrderDetailsPage() {
       {loaded.error && !order ? (
         <div className="mt-6">
           <ErrorState
+            pageTitle
             title={loaded.error.status === 404 ? 'Order not found' : 'Couldn’t load this order'}
             message={loaded.error.message}
             onRetry={loaded.error.status === 404 ? undefined : loaded.reload}
@@ -166,6 +167,7 @@ function StatusActions({ order, onUpdated }: { order: Order; onUpdated: (order: 
         title={`Cancel ${order.reference}?`}
         description="The reserved equipment is released for other customers. This can’t be undone."
         confirmLabel="Cancel order"
+        dismissLabel="Keep order"
         busy={busy === 'CANCELLED'}
         error={confirmCancel ? error : undefined}
         onConfirm={() => void change('CANCELLED')}

@@ -55,6 +55,7 @@ export function ProductDetailsPage() {
             {product.error ? (
               product.error.status === 404 ? (
                 <EmptyState
+                  pageTitle
                   title="Equipment not found"
                   description="This item doesn’t exist or is no longer available."
                   action={
@@ -65,6 +66,7 @@ export function ProductDetailsPage() {
                 />
               ) : (
                 <ErrorState
+                  pageTitle
                   title="Couldn’t load this item"
                   message={product.error.message}
                   onRetry={product.reload}

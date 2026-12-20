@@ -207,6 +207,7 @@ export function BookingDetailsView({ booking, admin = false, onChange, onReload 
           </>
         }
         confirmLabel="Cancel booking"
+        dismissLabel="Keep booking"
         busy={busy === 'cancel'}
         error={confirmCancel ? error : undefined}
         onConfirm={() => void run('cancel')}

@@ -41,7 +41,7 @@ export function MyOrdersPage() {
               <ErrorState message={orders.error.message} onRetry={orders.reload} />
             ) : !orders.data ? (
               <div role="status" aria-label="Loading orders" className="space-y-3">
-                {Array.from({ length: 3 }, (_, i) => (
+                {Array.from({ length: 6 }, (_, i) => (
                   <Skeleton key={i} className="h-28 rounded-2xl" />
                 ))}
               </div>

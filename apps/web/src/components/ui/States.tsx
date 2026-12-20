@@ -6,12 +6,16 @@ export function EmptyState({
   description,
   action,
   icon,
+  pageTitle,
 }: {
   title: string
   description?: ReactNode
   action?: ReactNode
   icon?: ReactNode
+  /** Set when this is all the page shows, so the title becomes its main heading. */
+  pageTitle?: boolean
 }) {
+  const Heading = pageTitle ? 'h1' : 'h2'
   return (
     <div className="flex flex-col items-center rounded-2xl border border-dashed border-navy-200 bg-white/60 px-6 py-16 text-center">
       <span className="flex size-12 items-center justify-center rounded-xl bg-sand-100 text-navy-400">
@@ -21,7 +25,7 @@ export function EmptyState({
           </svg>
         )}
       </span>
-      <h2 className="mt-4 font-semibold text-navy-900">{title}</h2>
+      <Heading className="mt-4 font-semibold text-navy-900">{title}</Heading>
       {description && <p className="mt-1 max-w-sm text-sm text-navy-500">{description}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>
@@ -32,11 +36,15 @@ export function ErrorState({
   title = 'Something went wrong',
   message,
   onRetry,
+  pageTitle,
 }: {
   title?: string
   message: string
   onRetry?: () => void
+  /** Set when this is all the page shows, so the title becomes its main heading. */
+  pageTitle?: boolean
 }) {
+  const Heading = pageTitle ? 'h1' : 'h2'
   return (
     <div
       role="alert"
@@ -47,7 +55,7 @@ export function ErrorState({
           <path fillRule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-8-5a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-1.5 0v-4.5A.75.75 0 0 1 10 5Zm0 10a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z" clipRule="evenodd" />
         </svg>
       </span>
-      <h2 className="mt-4 font-semibold text-navy-900">{title}</h2>
+      <Heading className="mt-4 font-semibold text-navy-900">{title}</Heading>
       <p className="mt-1 max-w-md text-sm text-navy-600">{message}</p>
       {onRetry && (
         <Button variant="secondary" className="mt-6" onClick={onRetry}>

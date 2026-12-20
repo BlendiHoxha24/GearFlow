@@ -12,10 +12,13 @@ import type { Booking } from '../types'
 export function BookingLoader({
   id,
   backTo,
+  pageTitle,
   children,
 }: {
   id: string
   backTo: string
+  /** Set when the page has no heading of its own until the booking is loaded. */
+  pageTitle?: boolean
   children: (booking: Booking, setBooking: (b: Booking) => void, reload: () => void) => ReactNode
 }) {
   const query = useApiQuery(`booking:${id}`, (signal) => getBooking(id, signal))
@@ -25,6 +28,7 @@ export function BookingLoader({
   if (query.error) {
     return query.error.status === 404 ? (
       <EmptyState
+        pageTitle={pageTitle}
         title="Booking not found"
         description="It doesn’t exist or you don’t have access to it."
         action={
@@ -34,7 +38,7 @@ export function BookingLoader({
         }
       />
     ) : (
-      <ErrorState title="Couldn’t load this booking" message={query.error.message} onRetry={query.reload} />
+      <ErrorState pageTitle={pageTitle} title="Couldn’t load this booking" message={query.error.message} onRetry={query.reload} />
     )
   }
 

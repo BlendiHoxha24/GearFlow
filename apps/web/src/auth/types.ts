@@ -28,4 +28,5 @@ export interface RegisterInput {
 export type AuthState =
   | { status: 'loading'; user: null }
   | { status: 'authenticated'; user: User }
-  | { status: 'unauthenticated'; user: null }
+  /** `unverified`: the server could not be asked, so the visitor may well be signed in. */
+  | { status: 'unauthenticated'; user: null; unverified?: boolean }

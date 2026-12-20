@@ -7,6 +7,8 @@ interface ConfirmDialogProps {
   title: string
   description: ReactNode
   confirmLabel: string
+  /** Label of the button that changes nothing, e.g. "Keep booking". */
+  dismissLabel?: string
   busy?: boolean
   error?: string
   onConfirm: () => void
@@ -19,6 +21,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  dismissLabel = 'Cancel',
   busy = false,
   error,
   onConfirm,
@@ -56,7 +59,7 @@ export function ConfirmDialog({
           )}
           <div className="mt-6 flex justify-end gap-3">
             <Button variant="secondary" onClick={onClose} disabled={busy}>
-              Cancel
+              {dismissLabel}
             </Button>
             <Button
               onClick={onConfirm}
