@@ -232,6 +232,22 @@ describe('GearFlow API (e2e)', () => {
         .expect(400);
     });
 
+    it('limits sign-in attempts per account, whatever address they come from', async () => {
+      app.set('trust proxy', 1);
+      const attempt = (email: string, ip: string) =>
+        request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .set('X-Forwarded-For', ip)
+          .send({ email, password: '' }); // refused before any database access
+
+      for (let i = 1; i <= 10; i++) await attempt('guessed@example.org', `10.0.0.${i}`).expect(400);
+
+      const blocked = await attempt(' Guessed@Example.org ', '10.0.0.99').expect(429);
+      expect(blocked.body.message).toBe('Too many requests. Please wait a minute and try again.');
+      await attempt('someone-else@example.org', '10.0.0.100').expect(400);
+      app.set('trust proxy', false);
+    });
+
     it('POST /api/v1/auth/logout clears the session cookie', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/auth/logout')

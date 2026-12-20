@@ -48,9 +48,14 @@ function setup() {
       findFirst: vi.fn(),
       delete: vi.fn(),
       update: vi.fn(),
+      aggregate: vi.fn().mockResolvedValue({ _count: { _all: 0 }, _max: { sortOrder: null } }),
     },
-    $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
+    $queryRaw: vi.fn(),
+    $transaction: vi.fn(),
   };
+  prisma.$transaction.mockImplementation((arg: unknown) =>
+    typeof arg === 'function' ? (arg as (tx: unknown) => unknown)(prisma) : Promise.all(arg as unknown[]),
+  );
   const storage = {
     saveImage: vi.fn(),
     deleteByUrl: vi.fn(),
@@ -231,7 +236,10 @@ describe('ProductsService', () => {
       ctx.prisma.product.findUnique.mockResolvedValue({
         name: 'Canon EOS R5',
         _count: { images: imageCount },
-        images: imageCount ? [{ sortOrder: imageCount - 1 }] : [],
+      });
+      ctx.prisma.productImage.aggregate.mockResolvedValue({
+        _count: { _all: imageCount },
+        _max: { sortOrder: imageCount ? imageCount - 1 : null },
       });
       return ctx;
     }
@@ -268,6 +276,21 @@ describe('ProductsService', () => {
         .catch((e: unknown) => e)) as BadRequestException;
       expect(error).toBeInstanceOf(BadRequestException);
       expect(JSON.stringify(error.getResponse())).toContain('maximum of 10 images');
+    });
+
+    it('counts again under a lock, so simultaneous uploads cannot exceed the limit', async () => {
+      const { service, prisma, storage } = withProduct();
+      storage.saveImage.mockResolvedValue('/uploads/products/1.jpg');
+      // Another upload filled the product after the first check.
+      prisma.productImage.aggregate.mockResolvedValue({
+        _count: { _all: MAX_IMAGES_PER_PRODUCT },
+        _max: { sortOrder: MAX_IMAGES_PER_PRODUCT - 1 },
+      });
+
+      await expect(service.addImages('prod-1', [file(JPEG_BYTES)])).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.$queryRaw).toHaveBeenCalled(); // product row locked
+      expect(prisma.productImage.createMany).not.toHaveBeenCalled();
+      expect(storage.deleteManyByUrl).toHaveBeenCalledWith(['/uploads/products/1.jpg']);
     });
 
     it('removes written files if saving to the database fails', async () => {

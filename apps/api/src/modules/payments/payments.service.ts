@@ -44,6 +44,9 @@ export const BOOKING_NOT_FOUND = 'Booking not found';
 export const NOT_CONFIGURED = 'Online payments are not available right now. Please try again later.';
 export const NO_MONEY_TAKEN = 'No money was taken.';
 
+/** States in which no money has been recorded yet. */
+const UNCAPTURED: PaymentStatus[] = [PaymentStatus.PENDING, PaymentStatus.CANCELLED, PaymentStatus.FAILED];
+
 const isAdmin = (user: PublicUser) => user.role === Role.ADMIN;
 
 /** 422 with a machine-readable code, e.g. so the PayPal SDK can restart on a declined card. */
@@ -435,14 +438,20 @@ export class PaymentsService {
     return toPaymentResponse(await this.applyCapture(payment, capture));
   }
 
+  /**
+   * PayPal's answer wins over our own record: if the payment was closed here while the
+   * capture was running (e.g. cancelled in another tab), money still moved and must be recorded.
+   */
   private async applyCapture(payment: PaymentWithBooking, capture: PayPalCapture): Promise<PaymentWithBooking> {
     const now = this.clock();
     switch (capture.status) {
       case 'COMPLETED':
         await this.prisma.$transaction(async (tx) => {
+          // Same lock order as everywhere else: booking first, then its payments.
+          await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${payment.bookingId}::uuid FOR UPDATE`;
           // Only the first request to record this capture changes anything.
           await tx.payment.updateMany({
-            where: { id: payment.id, status: PaymentStatus.PENDING },
+            where: { id: payment.id, status: { in: UNCAPTURED } },
             data: {
               status: PaymentStatus.COMPLETED,
               providerCaptureId: capture.id,
@@ -455,8 +464,9 @@ export class PaymentsService {
         break;
       case 'PENDING':
         await this.prisma.payment.updateMany({
-          where: { id: payment.id, status: PaymentStatus.PENDING },
+          where: { id: payment.id, status: { in: UNCAPTURED } },
           data: {
+            status: PaymentStatus.PENDING,
             providerCaptureId: capture.id,
             failureReason: `Pending at PayPal${capture.status_details?.reason ? `: ${capture.status_details.reason}` : ''}`,
           },

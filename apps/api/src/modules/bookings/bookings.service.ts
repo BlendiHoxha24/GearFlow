@@ -289,7 +289,9 @@ export class BookingsService {
       const state = this.stateOf(current);
       if (!canEdit(state, actor)) {
         throw new ConflictException(
-          `A ${current.status.toLowerCase()} booking can no longer be changed`,
+          state.paid
+            ? 'A paid booking can no longer be changed'
+            : `A ${current.status.toLowerCase()} booking can no longer be changed`,
         );
       }
 

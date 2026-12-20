@@ -441,7 +441,11 @@ describe('OrdersService', () => {
       const { service, prisma } = withCurrent('PENDING');
       await service.changeStatus(ORDER_ID, 'CONFIRMED', admin);
 
-      expect(prisma.$queryRaw).toHaveBeenCalled(); // order row locked
+      // The order is locked first, then the bookings that reserve its units.
+      expect(prisma.$queryRaw.mock.calls.map((c) => /FROM (\w+)/.exec(String(c[0]))?.[1])).toEqual([
+        'orders',
+        'bookings',
+      ]);
       expect(prisma.order.update).toHaveBeenCalledWith({
         where: { id: ORDER_ID },
         data: { status: 'CONFIRMED', confirmedAt: new Date(`${TODAY}T10:00:00Z`) },

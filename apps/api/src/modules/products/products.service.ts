@@ -18,6 +18,7 @@ import {
   isUniqueViolation,
 } from '../../common/utils/prisma-errors.js';
 import { slugify, uniqueSlug } from '../../common/utils/slug.js';
+import { lockProducts } from '../bookings/booking-availability.js';
 import { detectImageType, type ImageType } from '../storage/image-type.js';
 import { StorageService } from '../storage/storage.service.js';
 import type { PublicUser } from '../users/user.types.js';
@@ -254,20 +255,11 @@ export class ProductsService {
       select: {
         name: true,
         _count: { select: { images: true } },
-        images: { select: { sortOrder: true }, orderBy: { sortOrder: 'desc' }, take: 1 },
       },
     });
     if (!product) throw new NotFoundException(PRODUCT_NOT_FOUND);
 
-    const remaining = MAX_IMAGES_PER_PRODUCT - product._count.images;
-    if (files.length > remaining) {
-      throw fieldValidationError(
-        'images',
-        remaining > 0
-          ? `You can add ${remaining} more image${remaining === 1 ? '' : 's'} (maximum ${MAX_IMAGES_PER_PRODUCT} per product)`
-          : `This product already has the maximum of ${MAX_IMAGES_PER_PRODUCT} images`,
-      );
-    }
+    assertImageSlots(product._count.images, files.length);
 
     // Verify every file's actual content before writing anything.
     const typed: Array<{ file: UploadedImage; type: ImageType }> = files.map((file) => {
@@ -287,14 +279,24 @@ export class ProductsService {
         savedUrls.push(await this.storage.saveImage('products', file.buffer, type));
       }
 
-      const nextSortOrder = (product.images[0]?.sortOrder ?? -1) + 1;
-      await this.prisma.productImage.createMany({
-        data: savedUrls.map((url, index) => ({
-          productId,
-          url,
-          altText: product.name,
-          sortOrder: nextSortOrder + index,
-        })),
+      await this.prisma.$transaction(async (tx) => {
+        // Uploads to the same product wait here, so together they can't exceed the limit.
+        await lockProducts(tx, [productId]);
+        const { _count, _max } = await tx.productImage.aggregate({
+          where: { productId },
+          _count: { _all: true },
+          _max: { sortOrder: true },
+        });
+        assertImageSlots(_count._all, files.length);
+        const nextSortOrder = (_max.sortOrder ?? -1) + 1;
+        await tx.productImage.createMany({
+          data: savedUrls.map((url, index) => ({
+            productId,
+            url,
+            altText: product.name,
+            sortOrder: nextSortOrder + index,
+          })),
+        });
       });
     } catch (error) {
       // Leave no orphaned files behind.
@@ -387,6 +389,17 @@ export class ProductsService {
     }
     return error;
   }
+}
+
+function assertImageSlots(existing: number, added: number): void {
+  const remaining = MAX_IMAGES_PER_PRODUCT - existing;
+  if (added <= remaining) return;
+  throw fieldValidationError(
+    'images',
+    remaining > 0
+      ? `You can add ${remaining} more image${remaining === 1 ? '' : 's'} (maximum ${MAX_IMAGES_PER_PRODUCT} per product)`
+      : `This product already has the maximum of ${MAX_IMAGES_PER_PRODUCT} images`,
+  );
 }
 
 /** Strips anything unusual from a client file name before echoing it in an error. */

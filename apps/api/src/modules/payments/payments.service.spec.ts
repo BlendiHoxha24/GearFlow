@@ -256,13 +256,25 @@ describe('PaymentsService', () => {
       expect(paypal.getOrder).toHaveBeenCalledWith(ORDER_ID);
       expect(paypal.captureOrder).toHaveBeenCalledWith(ORDER_ID, 'gearflow-capture-pay-1');
       expect(prisma.payment.updateMany).toHaveBeenCalledWith({
-        where: { id: 'pay-1', status: 'PENDING' },
+        where: { id: 'pay-1', status: { in: ['PENDING', 'CANCELLED', 'FAILED'] } },
         data: expect.objectContaining({ status: 'COMPLETED', providerCaptureId: 'CAPTURE123', paidAt: expect.any(Date) }),
       });
       expect(prisma.booking.updateMany).toHaveBeenCalledWith({
         where: { id: BOOKING_ID, status: 'PENDING' },
         data: { status: 'CONFIRMED', confirmedAt: expect.any(Date) },
       });
+    });
+
+    it('locks the booking before recording the capture, like every other booking change', async () => {
+      const { service, prisma } = withPayment();
+
+      await service.captureOrder(ORDER_ID, customer);
+
+      const lock = prisma.$queryRaw.mock.calls.findIndex((c) => String(c[0]).includes('FROM bookings'));
+      expect(lock).toBeGreaterThanOrEqual(0);
+      expect(prisma.$queryRaw.mock.invocationCallOrder[lock]).toBeLessThan(
+        prisma.payment.updateMany.mock.invocationCallOrder[0],
+      );
     });
 
     it('never captures an already completed payment again', async () => {
@@ -364,8 +376,10 @@ describe('PaymentsService', () => {
 
       await service.captureOrder(ORDER_ID, customer);
 
-      expect(prisma.payment.updateMany.mock.calls[0][0].data).toMatchObject({ providerCaptureId: 'CAPTURE123' });
-      expect(prisma.payment.updateMany.mock.calls[0][0].data.status).toBeUndefined();
+      expect(prisma.payment.updateMany.mock.calls[0][0].data).toMatchObject({
+        status: 'PENDING',
+        providerCaptureId: 'CAPTURE123',
+      });
       expect(prisma.booking.updateMany).not.toHaveBeenCalled();
     });
 

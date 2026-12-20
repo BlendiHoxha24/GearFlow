@@ -406,6 +406,10 @@ export class OrdersService {
     const order = await this.prisma.$transaction(async (tx) => {
       // Lock the order so two administrators can't move it in different directions.
       await tx.$queryRaw`SELECT id FROM orders WHERE id = ${id}::uuid FOR UPDATE`;
+      // Lock its bookings too: equipment could be handed over while the order is cancelled.
+      await tx.$queryRaw`
+        SELECT b.id FROM bookings b JOIN order_items i ON i.booking_id = b.id
+        WHERE i.order_id = ${id}::uuid ORDER BY b.id FOR UPDATE OF b`;
       const current = await tx.order.findUnique({
         where: { id },
         select: {

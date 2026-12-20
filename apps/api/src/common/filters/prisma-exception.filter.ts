@@ -24,6 +24,9 @@ const UNAVAILABLE_CODES = new Set([
   '42P01', // table missing: migrations not applied
 ]);
 
+/** The database is working but too busy (lock or connection wait too long, deadlock). Nothing was saved. */
+const BUSY_CODES = new Set(['P2024', 'P2028', 'P2034']);
+
 /**
  * Turns Prisma errors into safe HTTP responses. Internal details (SQL, stack
  * traces, connection strings) are logged on the server and never sent to clients.
@@ -53,6 +56,9 @@ export class PrismaExceptionFilter implements ExceptionFilter {
     ) {
       status = HttpStatus.SERVICE_UNAVAILABLE;
       message = 'The service is temporarily unavailable. Please try again later.';
+    } else if (effectiveCode && BUSY_CODES.has(effectiveCode)) {
+      status = HttpStatus.SERVICE_UNAVAILABLE;
+      message = 'The service is busy right now. Nothing was changed. Please try again in a moment.';
     } else if (effectiveCode === 'P2002') {
       status = HttpStatus.CONFLICT;
       message = 'A record with these details already exists';

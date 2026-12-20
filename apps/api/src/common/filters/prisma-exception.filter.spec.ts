@@ -31,6 +31,8 @@ describe('PrismaExceptionFilter', () => {
   it.each([
     ['ECONNREFUSED', 503],
     ['P1001', 503],
+    ['P2028', 503],
+    ['P2034', 503],
     ['P2002', 409],
     ['P2025', 404],
     ['P2003', 500],
