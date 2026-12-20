@@ -88,6 +88,29 @@ describe('CreateProductDto', () => {
   });
 });
 
+describe('null and unusable text', () => {
+  it('rejects null for fields that must have a value, but allows clearing optional text', async () => {
+    const required = ['name', 'slug', 'categoryId', 'dailyRate', 'depositAmount', 'quantity', 'status'];
+    const { errors } = await validate(UpdateProductDto, {
+      ...Object.fromEntries(required.map((field) => [field, null])),
+      brand: null,
+      description: null,
+    });
+    expect(Object.keys(errors ?? {}).sort()).toEqual([...required].sort());
+  });
+
+  it('still accepts updates that leave fields out', async () => {
+    expect((await validate(UpdateProductDto, { quantity: 4 })).errors).toBeUndefined();
+  });
+
+  it('rejects NUL characters, which PostgreSQL cannot store', async () => {
+    const body = await validate(CreateProductDto, { ...valid, name: 'a\0b' });
+    expect(body.errors).toEqual({ name: ['This text contains an invalid character'] });
+    const query = await validate(ListProductsQueryDto, { q: '\0' }, 'query');
+    expect(Object.keys(query.errors ?? {})).toEqual(['q']);
+  });
+});
+
 describe('ListProductsQueryDto', () => {
   it('applies defaults and converts numbers', async () => {
     const { value } = await validate(ListProductsQueryDto, { page: '2' }, 'query');

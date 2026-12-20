@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'node:crypto';
+import { containsText } from '../../common/utils/search.js';
 import { DEFAULT_PAGE_SIZE, paginationMeta, type Paginated } from '../../common/dto/pagination.js';
 import { fieldValidationError } from '../../common/http-errors.js';
 import { isUniqueViolation } from '../../common/utils/prisma-errors.js';
@@ -375,7 +376,7 @@ export class OrdersService {
     };
     const q = query.q?.trim();
     if (q) {
-      const contains = { contains: q, mode: 'insensitive' as const };
+      const contains = containsText(q);
       where.OR = admin
         ? [
             { reference: contains },

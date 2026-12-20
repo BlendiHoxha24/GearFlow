@@ -8,6 +8,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { containsText } from '../../common/utils/search.js';
 import { DEFAULT_PAGE_SIZE, paginationMeta, type Paginated } from '../../common/dto/pagination.js';
 import { fieldValidationError } from '../../common/http-errors.js';
 import type { EnvironmentVariables } from '../../config/env.validation.js';
@@ -240,7 +241,7 @@ export class BookingsService {
     };
     const q = query.q?.trim();
     if (q) {
-      const contains = { contains: q, mode: 'insensitive' as const };
+      const contains = containsText(q);
       where.OR = isAdmin
         ? [
             { product: { name: contains } },
@@ -282,6 +283,7 @@ export class BookingsService {
 
     const today = this.today();
     const booking = await this.prisma.$transaction(async (tx) => {
+      await this.lockBooking(tx, id);
       const current = await tx.booking.findUnique({ where: { id }, include: paymentStatuses });
       this.assertVisible(current, user);
       const state = this.stateOf(current);
@@ -346,30 +348,25 @@ export class BookingsService {
     user: PublicUser,
   ): Promise<BookingResponse> {
     const today = this.today();
-    const current = await this.prisma.booking.findUnique({ where: { id }, include: paymentStatuses });
-    this.assertVisible(current, user);
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await this.lockBooking(tx, id);
+      const current = await tx.booking.findUnique({ where: { id }, include: paymentStatuses });
+      this.assertVisible(current, user);
 
-    const error = transitionError(this.stateOf(current), to, actorOf(user), today);
-    if (error) throw new ConflictException(error);
+      const error = transitionError(this.stateOf(current), to, actorOf(user), today);
+      if (error) throw new ConflictException(error);
 
-    const now = this.clock();
-    // Only update if nobody changed the status in the meantime.
-    const { count } = await this.prisma.booking.updateMany({
-      where: { id, status: current.status },
-      data: {
-        status: to,
-        ...(to === BookingStatus.CONFIRMED ? { confirmedAt: now } : {}),
-        ...(to === BookingStatus.CANCELLED ? { cancelledAt: now } : {}),
-      },
-    });
-    if (count === 0) {
-      throw new ConflictException('The booking was changed in the meantime. Reload it and try again.');
-    }
-
-    const updated = await this.prisma.booking.findUniqueOrThrow({
-      where: { id },
-      include: bookingInclude,
-    });
+      const now = this.clock();
+      return tx.booking.update({
+        where: { id },
+        data: {
+          status: to,
+          ...(to === BookingStatus.CONFIRMED ? { confirmedAt: now } : {}),
+          ...(to === BookingStatus.CANCELLED ? { cancelledAt: now } : {}),
+        },
+        include: bookingInclude,
+      });
+    }, TRANSACTION_OPTIONS);
     return this.respond(updated, user, today);
   }
 
@@ -378,6 +375,14 @@ export class BookingsService {
   private assertPeriod(startDate: string, endDate: string, today: string): void {
     const error = validateRentalPeriod(startDate, endDate, today);
     if (error) throw fieldValidationError(error.field, error.message);
+  }
+
+  /**
+   * Payments take the same lock, so a booking can't be paid while it is being
+   * changed or cancelled. Always lock the booking before its product.
+   */
+  private async lockBooking(tx: Tx, id: string): Promise<void> {
+    await tx.$queryRaw`SELECT id FROM bookings WHERE id = ${id}::uuid FOR UPDATE`;
   }
 
   private async lockProduct(tx: Tx, productId: string): Promise<void> {

@@ -76,6 +76,7 @@ describe('UpdateBookingDto', () => {
       status: ['Invalid booking status'],
     });
     expect(await errorsFor(UpdateBookingDto, { status: 'CONFIRMED' })).toBeUndefined();
+    expect(Object.keys((await errorsFor(UpdateBookingDto, { status: null })) ?? {})).toEqual(['status']);
   });
 });
 

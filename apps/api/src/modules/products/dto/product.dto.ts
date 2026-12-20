@@ -13,6 +13,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { IsOmittable } from '../../../common/validation/omittable.js';
 import { trim, trimLower, trimToNull } from '../../../common/dto/transforms.js';
 import { SLUG_MAX_LENGTH, SLUG_PATTERN } from '../../../common/utils/slug.js';
 import { IsMoney } from '../../../common/validation/money.js';
@@ -41,7 +42,7 @@ export class CreateProductDto {
   @MaxLength(SLUG_MAX_LENGTH)
   @IsString()
   @Transform(trimLower)
-  @IsOptional()
+  @IsOmittable()
   slug?: string;
 
   @Matches(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, {
@@ -92,19 +93,19 @@ export class CreateProductDto {
     { allowZero: true, max: MAX_PRICE },
     { message: `Deposit must be between 0 and ${MAX_PRICE} with at most 2 decimals` },
   )
-  @IsOptional()
+  @IsOmittable()
   depositAmount?: string;
 
   @Max(MAX_QUANTITY, { message: `Quantity must be at most ${MAX_QUANTITY}` })
   @Min(1, { message: 'Quantity must be at least 1' })
   @IsInt({ message: 'Quantity must be a whole number' })
   @Type(() => Number)
-  @IsOptional()
+  @IsOmittable()
   quantity?: number;
 
   @IsEnum(ProductStatus, { message: 'Status must be ACTIVE or INACTIVE' })
-  @IsOptional()
+  @IsOmittable()
   status?: ProductStatus;
 }
 
-export class UpdateProductDto extends PartialType(CreateProductDto) {}
+export class UpdateProductDto extends PartialType(CreateProductDto, { skipNullProperties: false }) {}

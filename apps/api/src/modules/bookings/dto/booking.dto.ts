@@ -12,6 +12,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { IsOmittable } from '../../../common/validation/omittable.js';
 import { PaginationQueryDto } from '../../../common/dto/pagination.js';
 import { trim, trimToNull } from '../../../common/dto/transforms.js';
 import { BookingStatus } from '../../../generated/prisma/client.js';
@@ -37,7 +38,7 @@ export class CreateBookingDto {
   @Min(1, { message: 'Quantity must be at least 1' })
   @IsInt({ message: 'Quantity must be a whole number' })
   @Type(() => Number)
-  @IsOptional()
+  @IsOmittable()
   quantity?: number;
 
   @MaxLength(1000, { message: 'Notes must be at most 1000 characters' })
@@ -50,18 +51,18 @@ export class CreateBookingDto {
 
 export class UpdateBookingDto {
   @IsDateOnly({ message: 'Enter a valid start date (YYYY-MM-DD)' })
-  @IsOptional()
+  @IsOmittable()
   startDate?: string;
 
   @IsDateOnly({ message: 'Enter a valid end date (YYYY-MM-DD)' })
-  @IsOptional()
+  @IsOmittable()
   endDate?: string;
 
   @Max(MAX_BOOKING_QUANTITY, { message: `Quantity must be at most ${MAX_BOOKING_QUANTITY}` })
   @Min(1, { message: 'Quantity must be at least 1' })
   @IsInt({ message: 'Quantity must be a whole number' })
   @Type(() => Number)
-  @IsOptional()
+  @IsOmittable()
   quantity?: number;
 
   @MaxLength(1000, { message: 'Notes must be at most 1000 characters' })
@@ -73,7 +74,7 @@ export class UpdateBookingDto {
 
   /** Admins only. Use PATCH /bookings/:id/cancel to cancel. */
   @IsEnum(BookingStatus, { message: 'Invalid booking status' })
-  @IsOptional()
+  @IsOmittable()
   status?: BookingStatus;
 }
 

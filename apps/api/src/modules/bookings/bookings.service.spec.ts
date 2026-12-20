@@ -62,7 +62,6 @@ function setup() {
       count: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
-      updateMany: vi.fn(),
     },
     $queryRaw: vi.fn().mockResolvedValue([]),
     $transaction: vi.fn(),
@@ -275,15 +274,16 @@ describe('BookingsService', () => {
     it('lets an admin confirm a pending booking and records the time', async () => {
       const { service, prisma } = setup();
       prisma.booking.findUnique.mockResolvedValue(bookingRow());
-      prisma.booking.updateMany.mockResolvedValue({ count: 1 });
-      prisma.booking.findUniqueOrThrow.mockResolvedValue(bookingRow({ status: 'CONFIRMED' }));
+      prisma.booking.update.mockResolvedValue(bookingRow({ status: 'CONFIRMED' }));
 
       await service.update('book-1', { status: BookingStatus.CONFIRMED }, admin);
 
-      expect(prisma.booking.updateMany).toHaveBeenCalledWith({
-        where: { id: 'book-1', status: 'PENDING' },
-        data: { status: 'CONFIRMED', confirmedAt: new Date(`${TODAY}T12:00:00Z`) },
-      });
+      expect(prisma.booking.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'book-1' },
+          data: { status: 'CONFIRMED', confirmedAt: new Date(`${TODAY}T12:00:00Z`) },
+        }),
+      );
     });
 
     it('rejects invalid transitions', async () => {
@@ -292,19 +292,18 @@ describe('BookingsService', () => {
       await expect(
         service.update('book-1', { status: BookingStatus.ACTIVE }, admin),
       ).rejects.toThrow('A completed booking cannot be changed to active');
-      expect(prisma.booking.updateMany).not.toHaveBeenCalled();
+      expect(prisma.booking.update).not.toHaveBeenCalled();
     });
 
     it('lets customers cancel before the start date', async () => {
       const { service, prisma } = setup();
       prisma.booking.findUnique.mockResolvedValue(bookingRow({ status: 'CONFIRMED' }));
-      prisma.booking.updateMany.mockResolvedValue({ count: 1 });
-      prisma.booking.findUniqueOrThrow.mockResolvedValue(bookingRow({ status: 'CANCELLED' }));
+      prisma.booking.update.mockResolvedValue(bookingRow({ status: 'CANCELLED' }));
 
       const result = await service.cancel('book-1', customer);
 
       expect(result.status).toBe('CANCELLED');
-      expect(prisma.booking.updateMany.mock.calls[0][0].data).toMatchObject({
+      expect(prisma.booking.update.mock.calls[0][0].data).toMatchObject({
         status: 'CANCELLED',
         cancelledAt: expect.any(Date),
       });
@@ -318,11 +317,22 @@ describe('BookingsService', () => {
       await expect(service.cancel('book-1', customer)).rejects.toBeInstanceOf(ConflictException);
     });
 
-    it('detects a concurrent status change', async () => {
+    it.each([
+      ['cancelling', (s: BookingsService) => s.cancel('book-1', customer)],
+      ['editing', (s: BookingsService) => s.update('book-1', { notes: 'Hi' }, customer)],
+    ])('locks the booking before reading it when %s, like payments do', async (_, act) => {
       const { service, prisma } = setup();
       prisma.booking.findUnique.mockResolvedValue(bookingRow());
-      prisma.booking.updateMany.mockResolvedValue({ count: 0 });
-      await expect(service.cancel('book-1', customer)).rejects.toThrow(/changed in the meantime/);
+      prisma.booking.update.mockResolvedValue(bookingRow());
+
+      await act(service);
+
+      const sql = prisma.$queryRaw.mock.calls[0][0].join('?');
+      expect(sql).toContain('FROM bookings');
+      expect(sql).toContain('FOR UPDATE');
+      expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.booking.findUnique.mock.invocationCallOrder[0],
+      );
     });
   });
 
@@ -342,8 +352,7 @@ describe('BookingsService', () => {
       prisma.booking.findUnique.mockResolvedValue(bookingRow({ ...paid, status: 'CONFIRMED' }));
       await expect(service.cancel('book-1', customer)).rejects.toThrow(/arrange a refund/);
 
-      prisma.booking.updateMany.mockResolvedValue({ count: 1 });
-      prisma.booking.findUniqueOrThrow.mockResolvedValue(bookingRow({ ...paid, status: 'CANCELLED' }));
+      prisma.booking.update.mockResolvedValue(bookingRow({ ...paid, status: 'CANCELLED' }));
       await expect(service.cancel('book-1', admin)).resolves.toMatchObject({ status: 'CANCELLED' });
     });
 

@@ -24,7 +24,10 @@ import { StorageModule } from './modules/storage/storage.module.js';
       validate: validateEnv,
     }),
     // Default rate limit per client IP; credential endpoints use stricter limits.
-    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }]),
+    ThrottlerModule.forRoot({
+      throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }],
+      errorMessage: 'Too many requests. Please wait a minute and try again.',
+    }),
     DatabaseModule,
     StorageModule,
     HealthModule,

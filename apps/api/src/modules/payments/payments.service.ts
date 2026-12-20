@@ -246,7 +246,8 @@ export class PaymentsService {
     }
 
     // Make sure the booking can still be paid (not cancelled, rescheduled or started).
-    const invalid = await this.bookingInvalidReason(payment);
+    // Loaded again: the booking may have changed while PayPal was answering.
+    const invalid = await this.bookingInvalidReason(await this.loadPayment(payment.id));
     if (invalid) {
       await this.markClosed(payment.id, PaymentStatus.CANCELLED, invalid);
       throw new ConflictException(`${invalid} ${NO_MONEY_TAKEN}`);

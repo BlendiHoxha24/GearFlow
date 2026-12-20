@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { containsText } from '../../common/utils/search.js';
 import { PrismaService } from '../../database/prisma.service.js';
 import { Prisma, ProductStatus, Role } from '../../generated/prisma/client.js';
 import { fieldConflictError, fieldValidationError } from '../../common/http-errors.js';
@@ -133,9 +134,9 @@ export class ProductsService {
     if (terms.length > 0) {
       where.AND = terms.map((term) => ({
         OR: [
-          { name: { contains: term, mode: 'insensitive' } },
-          { brand: { contains: term, mode: 'insensitive' } },
-          { model: { contains: term, mode: 'insensitive' } },
+          { name: containsText(term) },
+          { brand: containsText(term) },
+          { model: containsText(term) },
         ],
       }));
     }

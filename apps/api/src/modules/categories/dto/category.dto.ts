@@ -11,6 +11,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { IsOmittable } from '../../../common/validation/omittable.js';
 import { trim, trimLower, trimToNull } from '../../../common/dto/transforms.js';
 import { SLUG_MAX_LENGTH, SLUG_PATTERN } from '../../../common/utils/slug.js';
 
@@ -30,7 +31,7 @@ export class CreateCategoryDto {
   @MaxLength(SLUG_MAX_LENGTH)
   @IsString()
   @Transform(trimLower)
-  @IsOptional()
+  @IsOmittable()
   slug?: string;
 
   @MaxLength(2000, { message: 'Description must be at most 2000 characters' })
@@ -44,8 +45,8 @@ export class CreateCategoryDto {
   @Min(0, { message: 'Sort order must be 0 or greater' })
   @IsInt({ message: 'Sort order must be a whole number' })
   @Type(() => Number)
-  @IsOptional()
+  @IsOmittable()
   sortOrder?: number;
 }
 
-export class UpdateCategoryDto extends PartialType(CreateCategoryDto) {}
+export class UpdateCategoryDto extends PartialType(CreateCategoryDto, { skipNullProperties: false }) {}
