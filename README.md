@@ -136,7 +136,7 @@ GearFlow/
 
 | Requirement | Notes |
 | --- | --- |
-| **Node.js 20.19+** (24 recommended) | https://nodejs.org (LTS installer). Check with `node -v`. |
+| **Node.js 20.19+** (24 recommended) | https://nodejs.org (LTS installer). Check with `node -v`. On Windows avoid 24.15.0: it has a bug that randomly crashes the process (fixed in 24.16). |
 | **PostgreSQL 14+** | See [Database and migrations](#database-and-migrations). |
 | Git | https://git-scm.com |
 | PayPal Developer account (optional) | Only for payments, see [PayPal Sandbox setup](#paypal-sandbox-setup). |

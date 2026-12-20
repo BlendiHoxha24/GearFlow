@@ -1,7 +1,8 @@
 # Final verification, 20 December 2026
 
-Checked on branch `verify/final-pass` against an isolated local PostgreSQL 17 database with demo data
-and a simulated PayPal. The live site was only read. **Nothing on this branch is deployed.**
+Checked against an isolated local PostgreSQL 17 database with demo data
+and a simulated PayPal. The live site was only read. The table was updated
+later the same day for the second round: database checks, security headers, more browsers.
 
 - **VERIFIED**: run or measured on the final code, or read line by line where noted as "code review".
 - **PARTIALLY VERIFIED**: part of it has evidence; the rest is named.
@@ -32,19 +33,20 @@ and a simulated PayPal. The live site was only read. **Nothing on this branch is
 | Component behaviour, states, feedback, confirmations | VERIFIED | Dialogs, filters, tabs, paging, empty, loading and error states used in the browser |
 | Visual design quality | PARTIALLY VERIFIED | Reviewed in an earlier round; not every screen was looked at again after the last small changes |
 | WCAG 2.2 AA, automatic checks | VERIFIED | axe at 390 and 1280 px on all 38 pages: 0 findings |
-| Keyboard only: sign in, book, cancel | VERIFIED | Focus visible, trapped in the dialog and returned. Dates were typed by script, not with arrow keys |
+| Keyboard only: sign in, book, cancel | VERIFIED | Focus visible, trapped in the dialog and returned. Repeated in Chromium, Firefox and WebKit, with dates typed on the keyboard |
 | Touch targets, reduced motion, 200% zoom | VERIFIED | 5 pages have no target under 24 px; nothing moves under reduced motion; 640 px width fits |
 | Screen readers | NOT TESTED | None available here |
-| Safari, Firefox, real phones | NOT TESTED | Only Chromium was used |
+| Chromium, Firefox, WebKit (Safari's engine) | VERIFIED | 25 pages and 9 journeys in each of 7 profiles, including emulated iPhone, iPad and Pixel: no overflow, broken image, axe finding or console error |
+| Safari itself, real phones | NOT TESTED | No Mac or device here |
 
 ## Phase 5: frontend
 
 | Requirement | Result | Evidence |
 | --- | --- | --- |
 | Navigation, buttons, forms, filters, sorting, protected routes | VERIFIED | Three scripted journeys covering visitor, customer and administrator |
-| Every single control | PARTIALLY VERIFIED | Address search and location sharing on the checkout map were not used in this round |
+| Every single control | PARTIALLY VERIFIED | Address search was used with a simulated answer; location sharing was not used |
 | Types, lint, effects, cleanup, stale state | VERIFIED | Type check and lint clean; code review |
-| Session expiry, lost connection, server errors | VERIFIED | Returns to sign-in and back; retry recovers; 500 and 503 explained |
+| Session expiry, lost connection, server errors | VERIFIED | Returns to sign-in and back; retry recovers; 500 and 503 explained. Fixed: losing the connection before a page's code had loaded was reported as "GearFlow was updated" |
 
 ## Phases 6–7: API and database
 
@@ -56,7 +58,7 @@ and a simulated PayPal. The live site was only read. **Nothing on this branch is
 | Database outage | VERIFIED | 503 while stopped, recovers without restarting the API |
 | Migrations match the schema | VERIFIED | `prisma migrate diff`: no difference |
 | Data integrity | VERIFIED | Queries return 0, apart from 2 rows left by reproducing bugs before their fixes |
-| Database-level checks on amounts and dates | FAILED | No CHECK constraints on bookings, payments or products. The API enforces the rules; adding them needs a migration |
+| Database-level checks on amounts and dates | VERIFIED | Seven CHECK constraints, tried on an empty database, a demo copy and one with 200,000 bookings. No row changed, 8 bad updates refused, undo tested |
 | Business data on the live database | NOT TESTED | Not accessed |
 
 ## Phase 8: security
@@ -66,9 +68,9 @@ and a simulated PayPal. The live site was only read. **Nothing on this branch is
 | Sign-in, sign-out, hashing, cookies, token tampering | VERIFIED | Security script; signed-out tokens are refused |
 | Injection, access to others' data, role escalation, mass assignment, CORS | VERIFIED | Security and endpoint scripts |
 | File uploads | VERIFIED | HTML disguised as PNG, SVG and files over 5 MB refused |
-| Sign-in limit per account | VERIFIED | 14 attempts from 14 addresses: 10 accepted, then 429. Not live yet |
+| Sign-in limit per account | VERIFIED | 14 attempts from 14 addresses: 10 accepted, then 429 |
 | Rate limits per address on the live site | FAILED | Not effective; see DEPLOYMENT.md |
-| Security headers on the live web pages | FAILED | Proposed in DEPLOYMENT.md, need approval |
+| Security headers on the web pages | PARTIALLY VERIFIED | In `netlify.toml`; tested locally in three browser engines. PayPal entries untested. Not live until Netlify builds |
 | Secrets | VERIFIED | gitleaks: 4 known made-up test values, none in the new commits |
 | Dependencies | PARTIALLY VERIFIED | Advisories remain in development tools, without a safe fix |
 | Password reset | Not in the product | |
@@ -78,7 +80,7 @@ and a simulated PayPal. The live site was only read. **Nothing on this branch is
 | Requirement | Result | Evidence |
 | --- | --- | --- |
 | LCP, FCP, CLS, local | VERIFIED | LCP 64–216 ms, CLS at most 0.018. Booking list CLS was 0.171 and is now 0 |
-| INP | NOT TESTED | |
+| INP | PARTIALLY VERIFIED | Slowest of a few interactions 128 ms with a 4× slower processor, Chromium only |
 | API with 20,000 products and 200,000 bookings | VERIFIED | Common requests 3–140 ms; admin search 235 ms; page 10,000 of bookings 2.3 s |
 | Bundle | VERIFIED | Main file 122 kB gzipped; admin and charts load separately |
 | Speed of the new version on the live site | NOT TESTED | Not deployed |
@@ -95,7 +97,7 @@ and a simulated PayPal. The live site was only read. **Nothing on this branch is
 | Requirement | Result | Evidence |
 | --- | --- | --- |
 | Unit tests | VERIFIED | Web 213/213, API 434/434 |
-| API end-to-end tests | VERIFIED | 49/49. They run without a database, so they cover validation, access and errors; the scripts above used a real one |
+| API end-to-end tests | VERIFIED | 49/49. Random crashes on Windows come from Node 24.15.0 (11 of 100 runs; 0 of 100 on 24.14.1 and on 24.24.0). They run without a database, so they cover validation, access and errors; the scripts above used a real one |
 | Types, lint, production build | VERIFIED | No errors |
 | Browser journeys kept as automated tests | FAILED | They were run from temporary scripts and are not part of the repository |
 | Simulated PayPal, test payments | VERIFIED | Paid once, declined, cancelled, foreign and repeated captures |
