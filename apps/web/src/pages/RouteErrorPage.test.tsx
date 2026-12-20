@@ -26,9 +26,10 @@ describe('RouteErrorPage', () => {
     expect(screen.getByRole('link', { name: 'Back to home' })).toHaveAttribute('href', '/')
   })
 
-  it('asks to reload when a code-split page failed to download after a deployment', () => {
+  it('names both causes when a code-split page failed to download (lost connection or new version)', () => {
     renderThrowing(new TypeError('Failed to fetch dynamically imported module: /assets/DashboardPage-abc.js'))
 
-    expect(screen.getByRole('heading', { name: 'GearFlow was updated' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: "This page couldn't load" })).toBeInTheDocument()
+    expect(screen.getByText(/connection may have dropped, or GearFlow was just updated/)).toBeInTheDocument()
   })
 })

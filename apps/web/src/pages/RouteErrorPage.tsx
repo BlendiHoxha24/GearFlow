@@ -2,7 +2,7 @@ import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
 import { Logo } from '../components/Logo'
 import { NotFoundPage } from './NotFoundPage'
 
-/** A lazily loaded page failed to download, usually after a new version was deployed. */
+/** A lazily loaded page failed to download: the connection dropped, or a new version was deployed. */
 function isChunkLoadError(error: unknown): boolean {
   return (
     error instanceof Error &&
@@ -24,13 +24,13 @@ export function RouteErrorPage() {
       <Link to="/" aria-label="GearFlow home">
         <Logo />
       </Link>
-      <p className="mt-10 text-sm font-semibold text-forest-600">{chunk ? 'Update available' : 'Error'}</p>
+      <p className="mt-10 text-sm font-semibold text-forest-600">{chunk ? 'Not loaded' : 'Error'}</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-navy-900">
-        {chunk ? 'GearFlow was updated' : 'Something went wrong'}
+        {chunk ? "This page couldn't load" : 'Something went wrong'}
       </h1>
       <p className="mt-3 max-w-md text-navy-500">
         {chunk
-          ? 'A newer version is available. Reload the page to continue.'
+          ? 'Your connection may have dropped, or GearFlow was just updated. Check your connection, then reload the page.'
           : 'An unexpected error stopped this page from loading. Please try again.'}
       </p>
       <div className="mt-8 flex flex-wrap justify-center gap-3">
