@@ -146,7 +146,7 @@ describe('DashboardPage', () => {
     renderDashboard()
     await screen.findByText(/42 completed payments/)
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Year to date' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Year to date' }))
 
     await waitFor(() =>
       expect(
@@ -156,7 +156,7 @@ describe('DashboardPage', () => {
         }),
       ).toBe(true),
     )
-    expect(screen.getByRole('radio', { name: 'Year to date' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('button', { name: 'Year to date' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('offers table views of the charts', async () => {

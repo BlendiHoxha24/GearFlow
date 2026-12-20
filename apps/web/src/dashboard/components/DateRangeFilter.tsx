@@ -38,15 +38,14 @@ export function DateRangeFilter({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative -mx-1 max-w-full min-w-0 overflow-x-auto px-1">
-          <div role="radiogroup" aria-label="Date range" className="inline-flex gap-1 rounded-xl bg-navy-900/[0.05] p-1">
+          <div role="group" aria-label="Date range" className="inline-flex gap-1 rounded-xl bg-navy-900/[0.05] p-1">
             {RANGE_PRESETS.map((preset) => {
               const selected = value.preset === preset.value
               return (
                 <button
                   key={preset.value}
                   type="button"
-                  role="radio"
-                  aria-checked={selected}
+                  aria-pressed={selected}
                   onClick={() => {
                     setCustomOpen(false)
                     onChange({ preset: preset.value })
@@ -59,8 +58,7 @@ export function DateRangeFilter({
             })}
             <button
               type="button"
-              role="radio"
-              aria-checked={value.preset === 'custom'}
+              aria-pressed={value.preset === 'custom'}
               onClick={() => setCustomOpen((open) => !open)}
               className={`${pill} ${
                 value.preset === 'custom' ? 'bg-white text-navy-900 shadow-sm' : 'text-navy-500 hover:text-navy-900'

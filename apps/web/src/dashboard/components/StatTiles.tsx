@@ -6,7 +6,7 @@ import type { DashboardSummary } from '../types'
 function Tile({ label, value, detail, hero = false }: { label: string; value: ReactNode; detail: ReactNode; hero?: boolean }) {
   return (
     <div
-      className={`rounded-2xl border p-5 shadow-[0_1px_2px_rgba(11,26,44,0.04)] sm:p-6 ${
+      className={`h-full rounded-2xl border p-5 shadow-[0_1px_2px_rgba(11,26,44,0.04)] sm:p-6 ${
         hero ? 'border-navy-800 bg-navy-900 text-sand-50' : 'border-navy-100 bg-white'
       }`}
     >
