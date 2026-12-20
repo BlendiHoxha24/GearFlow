@@ -25,6 +25,13 @@
   status = 200
   force = true
 
+# A missing build file must be a 404. Otherwise the page itself is returned in its
+# place and cached for a year under that name.
+[[redirects]]
+  from = "/assets/*"
+  to = "/index.html"
+  status = 404
+
 # Single-page app: every other path is handled by React Router.
 [[redirects]]
   from = "/*"
@@ -35,3 +42,17 @@
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Security headers for the pages (the API sends its own). What each outside address is for:
+#   paypal.com, paypalobjects.com  PayPal checkout (only loaded when PayPal is configured)
+#   tile.openstreetmap.org         delivery map; must match VITE_MAP_TILE_URL
+#   wikimedia.org                  demo product photos
+# 'unsafe-inline' is for style attributes only (map and charts); scripts stay strict.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(self), camera=(), microphone=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://*.paypalobjects.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.wikimedia.org https://*.paypal.com https://*.paypalobjects.com; font-src 'self'; connect-src 'self' https://*.paypal.com; frame-src https://*.paypal.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
