@@ -30,6 +30,14 @@ const modules = [
     ),
   },
   {
+    title: 'Home delivery',
+    available: true,
+    body: 'Rent several items in one order and have them delivered, with an optional map pin for the driver.',
+    icon: (
+      <path d="M3 6h11v10H3V6Zm11 4h4l3 3v3h-7v-6ZM7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" />
+    ),
+  },
+  {
     title: 'Online payments',
     available: true,
     body: 'PayPal checkout (Sandbox) with amounts verified on the server and a receipt for every payment.',
@@ -42,17 +50,10 @@ const modules = [
     icon: <path d="M4 20V10m6 10V4m6 16v-7m4 7H3" />,
   },
   {
-    title: 'Maintenance',
-    body: 'Service intervals and inspection records that take equipment off rent until it is safe to use.',
+    title: 'Maintenance & contracts',
+    body: 'Service intervals and inspection records for equipment, and rental agreements kept with every booking.',
     icon: (
       <path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.3-.7-.7-2.3 2.5-2.5Z" />
-    ),
-  },
-  {
-    title: 'Contracts & deposits',
-    body: 'Rental agreements and deposit collection kept together with every booking.',
-    icon: (
-      <path d="M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1m16 0v-1a4 4 0 0 0-3-3.9M14 4.1a4 4 0 0 1 0 7.8M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
     ),
   },
 ]
