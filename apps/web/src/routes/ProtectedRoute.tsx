@@ -27,7 +27,7 @@ export function ProtectedRoute({ roles, children }: ProtectedRouteProps) {
 
   if (roles && !roles.includes(auth.user.role)) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center bg-sand-50 px-6 text-center">
+      <main id="main" className="flex min-h-dvh flex-col items-center justify-center bg-sand-50 px-6 text-center">
         <p className="text-sm font-semibold text-forest-600">403</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight text-navy-900">
           You don’t have access to this page
@@ -35,7 +35,7 @@ export function ProtectedRoute({ roles, children }: ProtectedRouteProps) {
         <Link to="/" className="mt-6 text-sm font-semibold text-forest-700 hover:text-forest-600">
           Back to home
         </Link>
-      </div>
+      </main>
     )
   }
 

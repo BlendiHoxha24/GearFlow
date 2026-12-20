@@ -27,13 +27,13 @@ export function MyOrdersPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="mx-auto max-w-4xl px-6 py-12">
           <p className="text-sm font-semibold text-forest-600">Home delivery</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-navy-900">My orders</h1>
 
           <div className="mt-8">
-            <OrderStatusTabs value={status} onChange={(next) => setSearchParams(updateQueryParams(searchParams, { status: next }))} />
+            <OrderStatusTabs value={status} onChange={(next) => setSearchParams(updateQueryParams(searchParams, { status: next }), { preventScrollReset: true })} />
           </div>
 
           <div className="mt-6">

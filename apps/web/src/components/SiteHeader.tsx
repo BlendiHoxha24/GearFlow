@@ -9,12 +9,14 @@ const navLink =
 export function SiteHeader({ showSectionLinks = false }: { showSectionLinks?: boolean }) {
   const auth = useAuth()
   const items = cartCount(useCart())
+  const isAdmin = auth.status === 'authenticated' && auth.user.role === 'ADMIN'
 
   return (
     <header className="sticky top-0 z-20 border-b border-navy-900/5 bg-sand-50/80 backdrop-blur-md">
       <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <Link to="/" aria-label="GearFlow home">
-          <Logo />
+          {/* Only the symbol where the links need the room; admins have one link more. */}
+          <Logo wordmarkClassName={isAdmin ? 'max-[389px]:hidden' : 'max-[359px]:hidden'} />
         </Link>
 
         <div className="flex min-w-0 items-center gap-0.5 text-sm font-medium text-navy-600 sm:gap-1">
@@ -22,7 +24,7 @@ export function SiteHeader({ showSectionLinks = false }: { showSectionLinks?: bo
             Equipment
           </Link>
           {showSectionLinks && (
-            <a href="#platform" className={`hidden md:inline-block ${navLink}`}>
+            <a href="#platform" className={`hidden lg:inline-block ${navLink}`}>
               Platform
             </a>
           )}
@@ -50,7 +52,7 @@ export function SiteHeader({ showSectionLinks = false }: { showSectionLinks?: bo
               </span>
             )}
           </Link>
-          {auth.status === 'authenticated' && auth.user.role === 'ADMIN' && (
+          {isAdmin && (
             <Link to="/admin" className={navLink}>
               Admin
             </Link>

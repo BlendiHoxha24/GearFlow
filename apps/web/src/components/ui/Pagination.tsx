@@ -2,7 +2,7 @@ import type { PaginationMeta } from '../../catalog/types'
 import { pageWindow } from '../../lib/pagination'
 
 const pageButton =
-  'inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-3 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-forest-500 disabled:cursor-not-allowed disabled:opacity-40'
+  'inline-flex h-9 min-w-9 items-center justify-center rounded-lg px-2 text-sm sm:px-3 font-medium transition focus-visible:outline-2 focus-visible:outline-forest-500 disabled:cursor-not-allowed disabled:opacity-40'
 
 export function Pagination({
   meta,
@@ -28,7 +28,7 @@ export function Pagination({
         <span className="font-medium text-navy-800">{meta.total}</span> {itemLabel}
       </p>
       {meta.totalPages > 1 && (
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center justify-center gap-1">
           <button
             type="button"
             className={`${pageButton} text-navy-600 hover:bg-navy-900/5`}

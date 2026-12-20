@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ApiError } from '../lib/api'
+import { ApiError, onSessionRejected } from '../lib/api'
 import { clearCache } from '../lib/query-cache'
 import { AuthContext, type AuthContextValue } from './auth-context'
 import {
@@ -55,6 +55,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', onFocus)
     return () => document.removeEventListener('visibilitychange', onFocus)
   }, [checkSession])
+
+  // A request refused with 401 means the session ended while a page was open:
+  // checking it sends the user to the sign-in page, and back afterwards.
+  useEffect(() => onSessionRejected(() => void checkSession()), [checkSession])
 
   // Cached catalogue responses depend on who is signed in (admins also see
   // inactive products), so they are dropped whenever the identity changes.

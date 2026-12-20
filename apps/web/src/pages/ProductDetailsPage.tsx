@@ -13,15 +13,26 @@ import { EmptyState, ErrorState, Skeleton } from '../components/ui/States'
 import { useApiQuery } from '../hooks/useApiQuery'
 import { CATALOGUE_MAX_AGE_MS } from '../lib/query-cache'
 import { formatPrice } from '../lib/format'
+import { usePageMeta } from '../lib/page-meta'
 
 export function ProductDetailsPage() {
   const { id = '' } = useParams()
   const product = useApiQuery(`product:${id}`, (signal) => getProduct(id, signal), { cacheMaxAgeMs: CATALOGUE_MAX_AGE_MS })
 
+  const loaded = product.loading ? undefined : product.data
+  const notFound = product.error?.status === 404
+  usePageMeta({
+    title: notFound ? 'Equipment not found' : (loaded?.name ?? 'Equipment'),
+    description: loaded
+      ? `Rent ${loaded.name} from ${formatPrice(loaded.dailyRate, loaded.currency)} per day. ${loaded.category.name}, with live availability.`
+      : undefined,
+    index: !notFound && loaded?.status !== 'INACTIVE',
+  })
+
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="mx-auto max-w-6xl px-6 py-10">
           <nav aria-label="Breadcrumb" className="text-sm text-navy-500">
             <Link to="/equipment" className="hover:text-navy-900">

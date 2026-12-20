@@ -5,6 +5,7 @@ import { FilterSelect } from '../../components/ui/FormControls'
 import { Pagination } from '../../components/ui/Pagination'
 import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States'
 import { useApiQuery } from '../../hooks/useApiQuery'
+import { useClampedPage } from '../../hooks/useClampedPage'
 import { formatDateTime, formatDayRange } from '../../lib/dates'
 import { formatPrice } from '../../lib/format'
 import { OrderStatusBadge, OrderStatusTabs } from '../../orders/components/OrderStatusBadge'
@@ -34,7 +35,8 @@ export function AdminOrdersPage() {
   }
   const orders = useApiQuery(JSON.stringify(query), (signal) => listOrders(query, signal))
   const update = (changes: Record<string, string | number | undefined>) =>
-    setSearchParams(updateQueryParams(searchParams, changes))
+    setSearchParams(updateQueryParams(searchParams, changes), { preventScrollReset: !('page' in changes) })
+  useClampedPage(orders.data?.meta, (page) => update({ page }))
 
   return (
     <div>
@@ -54,7 +56,6 @@ export function AdminOrdersPage() {
         <OrderStatusTabs value={query.status} onChange={(status) => update({ status })} />
         <div className="flex flex-col gap-3 md:flex-row">
           <SearchInput
-            key={query.q ? 'q' : 'empty'}
             value={query.q ?? ''}
             onSearch={(q) => update({ q })}
             placeholder="Search reference, customer, phone, city or street"

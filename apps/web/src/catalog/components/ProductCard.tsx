@@ -30,7 +30,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
             {subtitle}
           </p>
         )}
-        <h3 className="mt-1 line-clamp-2 font-semibold text-navy-900">{product.name}</h3>
+        <h2 className="mt-1 line-clamp-2 font-semibold text-navy-900">{product.name}</h2>
         <div className="mt-auto flex items-end justify-between gap-3 pt-5">
           <p>
             <span className="text-lg font-semibold text-navy-900">

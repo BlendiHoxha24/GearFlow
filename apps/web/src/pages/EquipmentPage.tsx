@@ -11,6 +11,7 @@ import { FilterSelect } from '../components/ui/FormControls'
 import { Pagination } from '../components/ui/Pagination'
 import { EmptyState, ErrorState, Skeleton } from '../components/ui/States'
 import { useApiQuery } from '../hooks/useApiQuery'
+import { useClampedPage } from '../hooks/useClampedPage'
 import { CATALOGUE_MAX_AGE_MS } from '../lib/query-cache'
 
 const PAGE_SIZE = 12
@@ -24,16 +25,17 @@ export function EquipmentPage() {
   const categories = useApiQuery('categories', (signal) => listCategories(signal), { cacheMaxAgeMs: CATALOGUE_MAX_AGE_MS })
 
   const update = (changes: Record<string, string | number | undefined>) =>
-    setSearchParams(updateQueryParams(searchParams, changes))
+    // Filters keep the scroll position; a new page starts at the top.
+    setSearchParams(updateQueryParams(searchParams, changes), { preventScrollReset: !('page' in changes) })
+  useClampedPage(products.data?.meta, (page) => update({ page }))
 
   const hasFilters = Boolean(query.q || query.categoryId || query.minPrice || query.maxPrice)
-  const resetKey = hasFilters ? 'filtered' : 'clear'
 
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <section className="border-b border-navy-900/5 bg-white">
           <div className="mx-auto max-w-6xl px-6 py-12">
             <p className="text-sm font-semibold text-forest-600">Equipment</p>
@@ -47,7 +49,6 @@ export function EquipmentPage() {
             {/* Filters */}
             <div className="mt-8 flex flex-col gap-3 lg:flex-row lg:items-start">
               <SearchInput
-                key={`q-${resetKey}`}
                 value={query.q ?? ''}
                 onSearch={(q) => update({ q })}
                 placeholder="Search by name, brand or model"
@@ -59,7 +60,7 @@ export function EquipmentPage() {
                   label="Category"
                   // Fixed width: native selects grow to their longest option, which
                   // would shift the layout when the categories arrive.
-                  className="min-w-0 flex-1 sm:w-60 sm:flex-none"
+                  className="min-w-36 flex-1 sm:w-60 sm:flex-none"
                   value={query.categoryId ?? ''}
                   onChange={(e) => update({ categoryId: e.target.value })}
                   disabled={!categories.data}
@@ -73,7 +74,7 @@ export function EquipmentPage() {
                 </FilterSelect>
                 <FilterSelect
                   label="Sort by"
-                  className="min-w-0 flex-1 sm:w-48 sm:flex-none"
+                  className="min-w-36 flex-1 sm:w-48 sm:flex-none"
                   value={query.sort ?? 'newest'}
                   onChange={(e) =>
                     update({ sort: e.target.value === 'newest' ? undefined : e.target.value })
@@ -86,7 +87,6 @@ export function EquipmentPage() {
                   ))}
                 </FilterSelect>
                 <PriceFilter
-                  key={`price-${resetKey}-${query.minPrice}-${query.maxPrice}`}
                   min={query.minPrice ?? ''}
                   max={query.maxPrice ?? ''}
                   onApply={(minPrice, maxPrice) => update({ minPrice, maxPrice })}
@@ -136,10 +136,7 @@ export function EquipmentPage() {
                 <Pagination
                   meta={products.data.meta}
                   itemLabel="items"
-                  onPageChange={(page) => {
-                    update({ page })
-                    window.scrollTo({ top: 0, behavior: 'smooth' })
-                  }}
+                  onPageChange={(page) => update({ page })}
                 />
               </div>
             </div>

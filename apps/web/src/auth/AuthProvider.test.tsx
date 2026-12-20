@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react'
+import { apiRequest } from '../lib/api'
 import { json, mockFetch } from '../test/fetch-mock'
 import { testUser } from '../test/render-with-auth'
 import { AuthProvider } from './AuthProvider'
@@ -33,6 +34,23 @@ describe('AuthProvider', () => {
       </AuthProvider>,
     )
     expect(await screen.findByText(`signed in as ${testUser.email}`)).toBeInTheDocument()
+  })
+
+  it('signs out when another request is refused because the session expired', async () => {
+    let user: typeof testUser | null = testUser
+    mockFetch({
+      'GET /api/v1/auth/session': () => json(200, { user }),
+      'GET /api/v1/bookings': () => json(401, { message: 'Authentication required' }),
+    })
+    render(
+      <AuthProvider>
+        <Status />
+      </AuthProvider>,
+    )
+    await screen.findByText(`signed in as ${testUser.email}`)
+    user = null
+    await expect(apiRequest('/bookings')).rejects.toThrow()
+    expect(await screen.findByText('unauthenticated')).toBeInTheDocument()
   })
 
   describe('with an API that has no /auth/session yet', () => {

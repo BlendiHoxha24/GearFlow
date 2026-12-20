@@ -1,4 +1,5 @@
 import { trackRequest } from './api-activity'
+
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api/v1').replace(
   /\/$/,
   '',
@@ -86,6 +87,15 @@ const wait = (ms: number, signal?: AbortSignal) =>
     })
   })
 
+type Listener = () => void
+const sessionListeners = new Set<Listener>()
+
+/** Calls `listener` when the API answers 401 to a signed-in request, e.g. after the session expired. */
+export function onSessionRejected(listener: Listener): () => void {
+  sessionListeners.add(listener)
+  return () => sessionListeners.delete(listener)
+}
+
 type RequestOptions = { method?: string; body?: JsonBody | FormData; signal?: AbortSignal }
 
 /**
@@ -140,6 +150,8 @@ async function send<T>(path: string, options: RequestOptions, attempt: number): 
   const data: unknown = isJson ? await res.json().catch(() => null) : null
 
   if (!res.ok) {
+    // /auth/* answers 401 for wrong passwords and its own session check.
+    if (res.status === 401 && !path.startsWith('/auth/')) sessionListeners.forEach((listener) => listener())
     const body = (data ?? {}) as ErrorBody
     const serverMessage = Array.isArray(body.message)
       ? body.message.join('. ')

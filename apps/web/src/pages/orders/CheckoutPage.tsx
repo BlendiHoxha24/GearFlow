@@ -343,7 +343,7 @@ function Shell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="mx-auto max-w-6xl px-6 py-12">
           <p className="text-sm font-semibold text-forest-600">Home delivery</p>
           <h1 className="mt-1 mb-8 text-3xl font-semibold tracking-tight text-navy-900">Checkout</h1>

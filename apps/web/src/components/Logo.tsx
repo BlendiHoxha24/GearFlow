@@ -1,9 +1,11 @@
 interface LogoProps {
   className?: string
   inverted?: boolean
+  /** e.g. to hide the name on narrow phones. The link around it then needs its own label. */
+  wordmarkClassName?: string
 }
 
-export function Logo({ className = '', inverted = false }: LogoProps) {
+export function Logo({ className = '', inverted = false, wordmarkClassName = '' }: LogoProps) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <svg
@@ -29,7 +31,7 @@ export function Logo({ className = '', inverted = false }: LogoProps) {
       <span
         className={`text-[1.075rem] font-semibold tracking-tight ${
           inverted ? 'text-sand-50' : 'text-navy-900'
-        }`}
+        } ${wordmarkClassName}`}
       >
         GearFlow
       </span>

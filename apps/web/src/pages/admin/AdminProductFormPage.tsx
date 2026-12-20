@@ -28,6 +28,7 @@ import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States'
 import { TextField } from '../../components/ui/TextField'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { ApiError } from '../../lib/api'
+import { focusFirstInvalid } from '../../lib/focus'
 
 export function AdminProductFormPage() {
   const { id } = useParams()
@@ -173,7 +174,7 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
     }
   }
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
     const nextErrors = validateProductForm(values)
@@ -182,6 +183,7 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
     setNotice(undefined)
     if (Object.values(nextErrors).some(Boolean)) {
       setFormError('Please correct the highlighted fields.')
+      focusFirstInvalid(event.currentTarget)
       return
     }
 

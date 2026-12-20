@@ -7,6 +7,7 @@ import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
 import { TextField } from '../components/ui/TextField'
 import { ApiError } from '../lib/api'
+import { focusFirstInvalid } from '../lib/focus'
 
 type Field = 'email' | 'password'
 
@@ -46,7 +47,10 @@ export function LoginPage() {
     }
     setErrors(nextErrors)
     setFormError(undefined)
-    if (nextErrors.email || nextErrors.password) return
+    if (nextErrors.email || nextErrors.password) {
+      focusFirstInvalid(event.currentTarget)
+      return
+    }
 
     setSubmitting(true)
     try {

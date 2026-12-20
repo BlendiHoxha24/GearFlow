@@ -14,6 +14,7 @@ import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
 import { TextField } from '../components/ui/TextField'
 import { ApiError } from '../lib/api'
+import { focusFirstInvalid } from '../lib/focus'
 
 type Field = 'firstName' | 'lastName' | 'email' | 'phone' | 'password' | 'confirmPassword'
 type Errors = Partial<Record<Field, string>>
@@ -71,7 +72,10 @@ export function RegisterPage() {
     const nextErrors = validate(values)
     setErrors(nextErrors)
     setFormError(undefined)
-    if (Object.values(nextErrors).some(Boolean)) return
+    if (Object.values(nextErrors).some(Boolean)) {
+      focusFirstInvalid(event.currentTarget)
+      return
+    }
 
     setSubmitting(true)
     try {

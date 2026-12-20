@@ -42,11 +42,11 @@ describe('MyBookingsPage', () => {
     renderPage()
     await screen.findByText('Canon EOS R5')
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Cancelled' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelled' }))
 
     expect(await screen.findByText('No cancelled bookings')).toBeInTheDocument()
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes('status=CANCELLED'))).toBe(true)
-    expect(screen.getByRole('tab', { name: 'Cancelled' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('button', { name: 'Cancelled' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('ignores invalid status values in the URL', async () => {

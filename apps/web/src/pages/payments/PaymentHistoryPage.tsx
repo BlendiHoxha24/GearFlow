@@ -21,7 +21,7 @@ export function PaymentHistoryPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="mx-auto max-w-4xl px-6 py-12">
           <Link to="/account" className="text-sm text-navy-500 hover:text-navy-900">
             ← Account
@@ -62,7 +62,7 @@ export function PaymentHistoryPage() {
                             {payment.booking.reference} · {formatDateTime(payment.paidAt ?? payment.createdAt)}
                           </p>
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                           <span className="font-semibold text-navy-900 tabular-nums">
                             {formatPrice(payment.amount, payment.currency)}
                           </span>

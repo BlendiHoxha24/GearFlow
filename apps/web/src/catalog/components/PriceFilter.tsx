@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { isValidMoneyInput } from '../query-params'
 
-/** Min/max daily-rate filter, applied on submit. Re-mount with `key` to reset. */
+/** Min/max daily-rate filter, applied on submit. Follows `min` and `max` when they change. */
 export function PriceFilter({
   min,
   max,
@@ -13,6 +13,12 @@ export function PriceFilter({
 }) {
   const [values, setValues] = useState({ min, max })
   const [error, setError] = useState<string>()
+  const [applied, setApplied] = useState({ min, max })
+  if (applied.min !== min || applied.max !== max) {
+    setApplied({ min, max })
+    setValues({ min, max })
+    setError(undefined)
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -30,10 +36,10 @@ export function PriceFilter({
   }
 
   const input =
-    'h-10 w-24 rounded-xl border border-navy-200 bg-white px-3 text-sm text-navy-900 outline-none transition placeholder:text-navy-400 hover:border-navy-300 focus:border-forest-500 focus:ring-4 focus:ring-forest-100'
+    'h-10 w-24 min-w-0 flex-1 rounded-xl border border-navy-200 bg-white px-3 text-sm text-navy-900 outline-none transition placeholder:text-navy-400 hover:border-navy-300 focus:border-forest-500 focus:ring-4 focus:ring-forest-100 sm:flex-none'
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-1" noValidate>
+    <form onSubmit={submit} className="flex w-full flex-col gap-1 sm:w-auto" noValidate>
       <div className="flex items-center gap-2">
         <input
           className={input}

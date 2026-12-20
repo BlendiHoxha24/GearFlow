@@ -3,7 +3,7 @@ import { Logo } from '../components/Logo'
 
 export function NotFoundPage() {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-sand-50 px-6 text-center">
+    <main id="main" className="flex min-h-dvh flex-col items-center justify-center bg-sand-50 px-6 text-center">
       <Link to="/" aria-label="GearFlow home">
         <Logo />
       </Link>
@@ -18,6 +18,6 @@ export function NotFoundPage() {
       >
         Back to home
       </Link>
-    </div>
+    </main>
   )
 }

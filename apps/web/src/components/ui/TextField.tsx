@@ -23,9 +23,8 @@ export function TextField({
   const [revealed, setRevealed] = useState(false)
   const errorId = `${id}-error`
   const hintId = `${id}-hint`
-  const describedBy = [error ? errorId : null, hint ? hintId : null]
-    .filter(Boolean)
-    .join(' ')
+  // The error replaces the hint, so only one of them exists at a time.
+  const describedBy = error ? errorId : hint ? hintId : undefined
 
   return (
     <div className={className}>
@@ -40,7 +39,7 @@ export function TextField({
           id={id}
           type={revealable && revealed ? 'text' : type}
           aria-invalid={error ? true : undefined}
-          aria-describedby={describedBy || undefined}
+          aria-describedby={describedBy}
           className={`block w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-navy-900 shadow-[0_1px_2px_rgba(11,26,44,0.04)] transition outline-none placeholder:text-navy-300 focus:ring-4 ${
             revealable ? 'pr-16' : ''
           } ${

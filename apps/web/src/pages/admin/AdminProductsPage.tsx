@@ -11,6 +11,7 @@ import { FilterSelect } from '../../components/ui/FormControls'
 import { Pagination } from '../../components/ui/Pagination'
 import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States'
 import { useApiQuery } from '../../hooks/useApiQuery'
+import { useClampedPage } from '../../hooks/useClampedPage'
 import { ApiError } from '../../lib/api'
 import { formatDate, formatPrice } from '../../lib/format'
 
@@ -27,7 +28,8 @@ export function AdminProductsPage() {
   const [deleteError, setDeleteError] = useState<string>()
 
   const update = (changes: Record<string, string | number | undefined>) =>
-    setSearchParams(updateQueryParams(searchParams, changes))
+    setSearchParams(updateQueryParams(searchParams, changes), { preventScrollReset: !('page' in changes) })
+  useClampedPage(products.data?.meta, (page) => update({ page }))
 
   const hasFilters = Boolean(query.q || query.categoryId || query.status)
 
@@ -65,7 +67,6 @@ export function AdminProductsPage() {
 
       <div className="mt-6 flex flex-col gap-3 md:flex-row">
         <SearchInput
-          key={hasFilters ? 'f' : 'c'}
           value={query.q ?? ''}
           onSearch={(q) => update({ q })}
           placeholder="Search name, brand or model"

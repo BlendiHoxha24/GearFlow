@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useDebouncedCallback } from '../../hooks/useDebouncedCallback'
 
 /**
- * Search box that reports its value after typing pauses. It re-mounts (via `key`)
- * when the outside value changes, e.g. after "Clear filters".
+ * Search box that reports its value after typing pauses. It follows the outside
+ * value when that changes for another reason ("Clear filters", the back button),
+ * but never overwrites what is being typed.
  */
 export function SearchInput({
   value,
@@ -19,7 +20,23 @@ export function SearchInput({
   className?: string
 }) {
   const [text, setText] = useState(value)
-  const debounced = useDebouncedCallback((next: string) => onSearch(next.trim()), 350)
+  const [seen, setSeen] = useState(value)
+  const [reported, setReported] = useState(value)
+  if (value !== seen) {
+    setSeen(value)
+    if (value !== reported) {
+      setReported(value)
+      setText(value)
+    }
+  }
+
+  function report() {
+    const next = text.trim()
+    if (next === value) return
+    setReported(next)
+    onSearch(next)
+  }
+  const debouncedReport = useDebouncedCallback(report, 350)
 
   return (
     <div className={`relative ${className}`}>
@@ -39,10 +56,10 @@ export function SearchInput({
         placeholder={placeholder}
         onChange={(e) => {
           setText(e.target.value)
-          debounced(e.target.value)
+          debouncedReport()
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') onSearch(text.trim())
+          if (e.key === 'Enter') report()
         }}
         className="h-10 w-full rounded-xl border border-navy-200 bg-white pr-3 pl-10 text-sm text-navy-900 transition outline-none placeholder:text-navy-400 hover:border-navy-300 focus:border-forest-500 focus:ring-4 focus:ring-forest-100"
       />

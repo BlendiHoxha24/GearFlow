@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { TextAreaField } from '../../components/ui/FormControls'
 import { TextField } from '../../components/ui/TextField'
 import { ApiError } from '../../lib/api'
+import { focusFirstInvalid } from '../../lib/focus'
 import {
   validateCategoryForm,
   type CategoryFormErrors as Errors,
@@ -73,13 +74,16 @@ function CategoryForm({
     },
   })
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (saving) return
     const nextErrors = validateCategoryForm(values)
     setErrors(nextErrors)
     setFormError(undefined)
-    if (Object.values(nextErrors).some(Boolean)) return
+    if (Object.values(nextErrors).some(Boolean)) {
+      focusFirstInvalid(event.currentTarget)
+      return
+    }
 
     const input: CategoryInput = {
       name: values.name.trim(),

@@ -13,7 +13,7 @@ export function BookingConfirmationPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="mx-auto max-w-2xl px-6 py-14">
           <BookingLoader id={id} backTo="/bookings">
             {(booking) => (

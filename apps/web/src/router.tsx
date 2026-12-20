@@ -2,6 +2,7 @@ import type { ComponentType } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { RootLayout } from './components/RootLayout'
 import { FullPageSpinner } from './components/ui/Spinner'
+import type { RouteHandle } from './lib/page-meta'
 import { EquipmentPage } from './pages/EquipmentPage'
 import { HomePage } from './pages/HomePage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -47,6 +48,9 @@ const admin = {
   delivery: page(() => import('./pages/admin/AdminDeliverySettingsPage'), (m) => m.AdminDeliverySettingsPage),
 }
 
+/** Page title; such pages are kept out of search engines (only public pages set `index`). */
+const title = (text: string): RouteHandle => ({ meta: { title: text } })
+
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
@@ -55,33 +59,44 @@ export const router = createBrowserRouter([
     // Shown when the very first page opened is one that loads on demand.
     hydrateFallbackElement: <FullPageSpinner label="Loading…" />,
     children: [
-      { path: '/', element: <HomePage /> },
-      { path: '/equipment', element: <EquipmentPage /> },
+      { path: '/', handle: { meta: { index: true } } satisfies RouteHandle, element: <HomePage /> },
+      {
+        path: '/equipment',
+        handle: {
+          meta: {
+            title: 'Rental equipment',
+            description: 'Browse rental equipment by category, brand or model, with clear daily rates and live availability.',
+            index: true,
+          },
+        } satisfies RouteHandle,
+        element: <EquipmentPage />,
+      },
+      // Sets its own title from the product.
       { path: '/equipment/:id', element: <ProductDetailsPage /> },
       // The delivery cart works signed out; checkout asks to sign in.
-      { path: '/cart', lazy: pages.cart },
+      { path: '/cart', handle: title('Delivery cart'), lazy: pages.cart },
       {
         // Only for signed-out visitors; signed-in users are sent on to their account.
         element: <GuestRoute />,
         children: [
-          { path: '/login', lazy: pages.login },
-          { path: '/register', lazy: pages.register },
+          { path: '/login', handle: title('Sign in'), lazy: pages.login },
+          { path: '/register', handle: title('Create an account'), lazy: pages.register },
         ],
       },
       {
         // Requires a valid session (checked with GET /api/v1/auth/session).
         element: <ProtectedRoute />,
         children: [
-          { path: '/account', lazy: pages.account },
-          { path: '/bookings', lazy: pages.myBookings },
-          { path: '/bookings/:id', lazy: pages.bookingDetails },
-          { path: '/bookings/:id/confirmed', lazy: pages.bookingConfirmed },
-          { path: '/account/payments', lazy: pages.paymentHistory },
-          { path: '/payments/:id', lazy: pages.paymentDetails },
-          { path: '/payments/:id/success', lazy: pages.paymentSuccess },
-          { path: '/checkout', lazy: pages.checkout },
-          { path: '/orders', lazy: pages.myOrders },
-          { path: '/orders/:id', lazy: pages.orderDetails },
+          { path: '/account', handle: title('Account'), lazy: pages.account },
+          { path: '/bookings', handle: title('My bookings'), lazy: pages.myBookings },
+          { path: '/bookings/:id', handle: title('Booking details'), lazy: pages.bookingDetails },
+          { path: '/bookings/:id/confirmed', handle: title('Booking request received'), lazy: pages.bookingConfirmed },
+          { path: '/account/payments', handle: title('Payment history'), lazy: pages.paymentHistory },
+          { path: '/payments/:id', handle: title('Payment details'), lazy: pages.paymentDetails },
+          { path: '/payments/:id/success', handle: title('Payment result'), lazy: pages.paymentSuccess },
+          { path: '/checkout', handle: title('Checkout'), lazy: pages.checkout },
+          { path: '/orders', handle: title('My orders'), lazy: pages.myOrders },
+          { path: '/orders/:id', handle: title('Order details'), lazy: pages.orderDetails },
         ],
       },
       {
@@ -92,21 +107,21 @@ export const router = createBrowserRouter([
             path: '/admin',
             lazy: admin.layout,
             children: [
-              { index: true, lazy: admin.dashboard },
-              { path: 'products', lazy: admin.products },
-              { path: 'products/new', lazy: admin.productForm },
-              { path: 'products/:id/edit', lazy: admin.productForm },
-              { path: 'categories', lazy: admin.categories },
-              { path: 'bookings', lazy: admin.bookings },
-              { path: 'bookings/:id', lazy: admin.bookingDetails },
-              { path: 'orders', lazy: admin.orders },
-              { path: 'orders/:id', lazy: admin.orderDetails },
-              { path: 'delivery', lazy: admin.delivery },
+              { index: true, handle: title('Admin dashboard'), lazy: admin.dashboard },
+              { path: 'products', handle: title('Products (admin)'), lazy: admin.products },
+              { path: 'products/new', handle: title('New product'), lazy: admin.productForm },
+              { path: 'products/:id/edit', handle: title('Edit product'), lazy: admin.productForm },
+              { path: 'categories', handle: title('Categories (admin)'), lazy: admin.categories },
+              { path: 'bookings', handle: title('Bookings (admin)'), lazy: admin.bookings },
+              { path: 'bookings/:id', handle: title('Booking (admin)'), lazy: admin.bookingDetails },
+              { path: 'orders', handle: title('Delivery orders (admin)'), lazy: admin.orders },
+              { path: 'orders/:id', handle: title('Order (admin)'), lazy: admin.orderDetails },
+              { path: 'delivery', handle: title('Delivery settings'), lazy: admin.delivery },
             ],
           },
         ],
       },
-      { path: '*', element: <NotFoundPage /> },
+      { path: '*', handle: title('Page not found'), element: <NotFoundPage /> },
     ],
   },
 ])

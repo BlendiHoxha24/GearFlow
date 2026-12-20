@@ -9,7 +9,7 @@ export function BookingDetailsPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="mx-auto max-w-6xl px-6 py-10">
           <Link to="/bookings" className="text-sm text-navy-500 hover:text-navy-900">
             ← My bookings

@@ -6,7 +6,8 @@ type State =
   | { kind: 'ready'; report: HealthReport; checkedAt: Date }
   | { kind: 'error'; message: string; checkedAt: Date }
 
-const REFRESH_MS = 15_000
+// Each check wakes the database, so poll gently and only while the page is visible.
+const REFRESH_MS = 60_000
 
 /** Live status of the GearFlow API, read from GET /api/v1/health. */
 export function SystemStatus() {
@@ -31,7 +32,7 @@ export function SystemStatus() {
     const controller = new AbortController()
     let timer: number | undefined
     const run = async () => {
-      await load(controller.signal)
+      if (!document.hidden) await load(controller.signal)
       if (!controller.signal.aborted) {
         timer = window.setTimeout(run, REFRESH_MS)
       }
@@ -66,7 +67,9 @@ export function SystemStatus() {
     state.kind === 'ready'
       ? state.report.checks.database.error
       : state.kind === 'error'
-        ? `${state.message}. Start the API with "npm run dev".`
+        ? import.meta.env.DEV
+          ? `${state.message} Start the API with "npm run dev".`
+          : state.message
         : undefined
 
   return (
@@ -126,7 +129,7 @@ function StatusRow({
       <dd className={`flex items-center gap-2 text-sm font-medium ${s.text}`}>
         <span className="relative flex size-2">
           {tone === 'up' && (
-            <span className={`absolute inline-flex size-full animate-ping rounded-full ${s.ring}`} />
+            <span className={`absolute inline-flex size-full animate-ping motion-reduce:hidden rounded-full ${s.ring}`} />
           )}
           <span className={`relative inline-flex size-2 rounded-full ${s.dot}`} />
         </span>

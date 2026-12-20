@@ -41,7 +41,6 @@
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    scroll-behavior: smooth;
   }
 
   body {
@@ -51,6 +50,30 @@
 
   ::selection {
     @apply bg-forest-200 text-navy-900;
+  }
+}
+
+/* Focus lands on <main> after a page change (lib/focus.ts); it is not a control. */
+main:focus {
+  outline: none;
+}
+
+/* iOS zooms into fields with text smaller than 16px. */
+@media (pointer: coarse) {
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

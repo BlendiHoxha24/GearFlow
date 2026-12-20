@@ -43,7 +43,7 @@ export function AccountPage() {
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
 
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="mx-auto max-w-3xl px-6 py-16">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>

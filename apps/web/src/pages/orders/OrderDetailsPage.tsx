@@ -24,7 +24,7 @@ export function OrderDetailsPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="mx-auto max-w-5xl px-6 py-12">
           <Link to="/orders" className="text-sm text-navy-500 hover:text-navy-900">
             ← My orders

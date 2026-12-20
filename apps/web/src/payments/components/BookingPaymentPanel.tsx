@@ -67,7 +67,9 @@ export function BookingPaymentPanel({
           <p className="text-sm text-navy-500">
             {booking.status === 'CANCELLED'
               ? 'This booking was cancelled, so no payment is needed.'
-              : 'This booking can no longer be paid online.'}
+              : booking.order
+                ? 'You pay for this booking on delivery, together with the rest of the order.'
+                : 'This booking can no longer be paid online.'}
           </p>
         )}
 

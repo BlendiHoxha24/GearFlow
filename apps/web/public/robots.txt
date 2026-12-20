@@ -1,0 +1,6 @@
+# Account, order and admin pages also send a noindex tag.
+User-agent: *
+Disallow: /api/
+Disallow: /admin
+
+Sitemap: https://geerflow.netlify.app/sitemap.xml

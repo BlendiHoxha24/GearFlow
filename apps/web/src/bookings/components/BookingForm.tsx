@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
 import { useApiQuery } from '../../hooks/useApiQuery'
 import { ApiError } from '../../lib/api'
+import { focusFirstInvalid } from '../../lib/focus'
 import { formatPrice } from '../../lib/format'
 import { checkAvailability, createBooking } from '../bookings-api'
 import {
@@ -74,11 +75,15 @@ export function BookingForm({ product }: { product: Product }) {
   const clearServerError = (field: Field) =>
     setServerErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev))
 
-  async function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setTouched(true)
     setFormError(undefined)
-    if (!periodValid || quantityError || submitting) return
+    if (submitting) return
+    if (!periodValid || quantityError) {
+      focusFirstInvalid(event.currentTarget)
+      return
+    }
 
     setSubmitting(true)
     try {
@@ -133,6 +138,7 @@ export function BookingForm({ product }: { product: Product }) {
             max={addDays(today, MAX_ADVANCE_DAYS)}
             value={startDate}
             aria-invalid={showErrors('startDate') ? true : undefined}
+            aria-describedby={showErrors('startDate') ? 'booking-dates-error' : undefined}
             onChange={(e) => {
               setStartDate(e.target.value)
               if (!endDate || endDate < e.target.value) setEndDate(e.target.value)
@@ -151,6 +157,7 @@ export function BookingForm({ product }: { product: Product }) {
             min={startDate || today}
             value={endDate}
             aria-invalid={showErrors('endDate') ? true : undefined}
+            aria-describedby={showErrors('endDate') ? 'booking-dates-error' : undefined}
             onChange={(e) => {
               setEndDate(e.target.value)
               clearServerError('endDate')
@@ -159,7 +166,7 @@ export function BookingForm({ product }: { product: Product }) {
         </div>
       </div>
       {(showErrors('startDate') || showErrors('endDate')) && (
-        <p role="alert" className="-mt-2 text-xs font-medium text-red-600">
+        <p id="booking-dates-error" role="alert" className="-mt-2 text-xs font-medium text-red-600">
           {showErrors('startDate') ?? showErrors('endDate')}
         </p>
       )}
@@ -183,6 +190,7 @@ export function BookingForm({ product }: { product: Product }) {
           className={`${inputClass} mt-1.5`}
           value={quantity}
           aria-invalid={quantityError ? true : undefined}
+          aria-describedby={quantityError ? 'booking-quantity-error' : undefined}
           onChange={(e) => {
             setQuantity(Number(e.target.value))
             clearServerError('quantity')
@@ -195,7 +203,7 @@ export function BookingForm({ product }: { product: Product }) {
           ))}
         </select>
         {quantityError && (
-          <p role="alert" className="mt-1.5 text-xs font-medium text-red-600">
+          <p id="booking-quantity-error" role="alert" className="mt-1.5 text-xs font-medium text-red-600">
             {quantityError}
           </p>
         )}

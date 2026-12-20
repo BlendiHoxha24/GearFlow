@@ -65,7 +65,7 @@ export function HomePage() {
     <div className="min-h-dvh">
       <SiteHeader showSectionLinks />
 
-      <main id="top">
+      <main id="main">
         {/* Hero */}
         <section className="relative overflow-hidden">
           <div

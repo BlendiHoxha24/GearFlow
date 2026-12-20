@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 import { Logo } from '../../components/Logo'
@@ -78,7 +78,7 @@ function SidebarFooter() {
           <p className="truncate text-sm font-medium text-sand-50">
             {auth.user.firstName} {auth.user.lastName}
           </p>
-          <p className="truncate text-xs text-navy-400">{auth.user.email}</p>
+          <p className="truncate text-xs text-navy-300">{auth.user.email}</p>
         </div>
         <button
           type="button"
@@ -102,12 +102,21 @@ function SidebarFooter() {
 export function AdminLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
 
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
+
   return (
     <div className="min-h-dvh bg-sand-50">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-navy-950 px-4 py-6 lg:flex">
+      <aside aria-label="Admin sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-navy-950 px-4 py-6 lg:flex">
         <Link to="/admin" className="flex items-center gap-2 px-3" aria-label="GearFlow admin home">
-          <Logo inverted />
+          <Logo inverted />{' '}
           <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-navy-200 uppercase">
             Admin
           </span>
@@ -138,14 +147,14 @@ export function AdminLayout() {
           </button>
         </div>
         {menuOpen && (
-          <nav id="admin-mobile-nav" aria-label="Admin" className="space-y-4 border-t border-white/10 px-4 pt-3 pb-5">
+          <nav id="admin-mobile-nav" aria-label="Admin" className="max-h-[calc(100dvh-4rem)] space-y-4 overflow-y-auto border-t border-white/10 px-4 pt-3 pb-5">
             <NavItems onNavigate={() => setMenuOpen(false)} />
             <SidebarFooter />
           </nav>
         )}
       </header>
 
-      <main className="lg:pl-64">
+      <main id="main" className="lg:pl-64">
         <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
           <Outlet />
         </div>

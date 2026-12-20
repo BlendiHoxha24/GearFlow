@@ -46,13 +46,13 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
           </ul>
         </div>
 
-        <p className="relative text-xs text-navy-400">
+        <p className="relative text-xs text-navy-300">
           Sessions use secure, HTTP-only cookies.
         </p>
       </aside>
 
       {/* Form panel */}
-      <main className="flex flex-col bg-sand-50">
+      <main id="main" className="flex flex-col bg-sand-50">
         <div className="flex h-16 items-center justify-between px-6 lg:hidden">
           <Link to="/" aria-label="GearFlow home">
             <Logo />

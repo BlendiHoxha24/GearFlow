@@ -20,7 +20,7 @@ export function RouteErrorPage() {
   const chunk = isChunkLoadError(error)
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-sand-50 px-6 text-center">
+    <main id="main" className="flex min-h-dvh flex-col items-center justify-center bg-sand-50 px-6 text-center">
       <Link to="/" aria-label="GearFlow home">
         <Logo />
       </Link>
@@ -48,6 +48,6 @@ export function RouteErrorPage() {
           Back to home
         </Link>
       </div>
-    </div>
+    </main>
   )
 }

@@ -25,7 +25,7 @@ export function MyBookingsPage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="flex-1">
+      <main id="main" className="flex-1">
         <div className="mx-auto max-w-4xl px-6 py-12">
           <p className="text-sm font-semibold text-forest-600">Bookings</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-navy-900">My bookings</h1>
@@ -33,7 +33,7 @@ export function MyBookingsPage() {
           <div className="mt-8">
             <StatusTabs
               value={status}
-              onChange={(next) => setSearchParams(updateQueryParams(searchParams, { status: next }))}
+              onChange={(next) => setSearchParams(updateQueryParams(searchParams, { status: next }), { preventScrollReset: true })}
             />
           </div>
 
