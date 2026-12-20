@@ -29,6 +29,8 @@ Live demo: Netlify (`geerflow.netlify.app`) proxies `/api` and `/uploads` to Ren
 - **Commits:** end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Don't push without the user's go-ahead: a push to `main` deploys to Render and Netlify.
 
 ## Traps
+- **Database time zone:** Prisma's pg adapter ignores the session time zone, so on a database that is not set to UTC (the local one) raw SQL shows timestamps shifted by the offset. The app itself reads them back correctly. Changing the zone would shift existing rows.
+- **Locks:** anything that changes a booking first locks its row (`lockBooking`), then its product. Payments take the same booking lock.
 - **Windows and Git Bash:** shell escaping strips backslashes in `node -e`, so write scripts to files. Set `MSYS_NO_PATHCONV=1` for `/c`-style arguments.
 - **Installing dependencies:** `npm install -w <ws> <pkg>` crashes. Edit `package.json` and run `npm install` at the root.
 - **Web tests:** Vitest globals with a realpath `test.root` (drive-letter casing). The Leaflet map is mocked in page tests.

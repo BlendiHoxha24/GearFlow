@@ -107,6 +107,37 @@ Sign out and back in to use `/admin`.
   - Simulated test payments exist only when `NODE_ENV=development`, so they are off here.
 - **Maps and address search:** these use OpenStreetMap's public tile and Nominatim servers, which are meant for light use. For more traffic, set `VITE_MAP_TILE_URL` and `GEOCODING_URL` to your own providers.
 
+## Proposed: security headers for the web app
+
+Not applied yet, because it changes the live Netlify configuration. The API already sends
+these headers; the pages served by Netlify do not. To apply it, add this to `netlify.toml`
+(the redirect must come **before** the `/*` fallback) and deploy:
+
+```toml
+# A missing hashed file must be a 404. Otherwise index.html is returned in its place
+# and cached for a year under that name.
+[[redirects]]
+  from = "/assets/*"
+  to = "/404"
+  status = 404
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(self), camera=(), microphone=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' https://www.paypal.com https://www.sandbox.paypal.com https://*.paypalobjects.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.wikimedia.org https://*.paypal.com https://*.paypalobjects.com; font-src 'self'; connect-src 'self' https://*.paypal.com; frame-src https://*.paypal.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+```
+
+- The policy was tested locally with the catalogue, checkout map, admin pages and test payments.
+  The PayPal entries are **untested**: they need Sandbox keys. Check a Sandbox payment first.
+- `wikimedia.org` is only needed for the demo product photos, `openstreetmap.org` for the map.
+  A different `VITE_MAP_TILE_URL` must be added to `img-src`.
+- The 404 redirect has not been tried on Netlify. After deploying, open a made-up
+  `/assets/…` address and check that it answers 404.
+
 ## Production environment reference
 
 The API refuses to start with unsafe settings.
