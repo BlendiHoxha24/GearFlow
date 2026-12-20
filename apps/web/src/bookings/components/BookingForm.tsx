@@ -1,12 +1,12 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/useAuth'
 import type { Product } from '../../catalog/types'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
 import { useApiQuery } from '../../hooks/useApiQuery'
-import { ApiError } from '../../lib/api'
+import { ApiError, toQueryString } from '../../lib/api'
 import { focusFirstInvalid } from '../../lib/focus'
 import { formatPrice } from '../../lib/format'
 import { checkAvailability, createBooking } from '../bookings-api'
@@ -23,15 +23,26 @@ type Field = 'startDate' | 'endDate' | 'quantity' | 'notes'
 const inputClass =
   'block w-full rounded-xl border border-navy-200 bg-white px-3 py-2.5 text-sm text-navy-900 shadow-[0_1px_2px_rgba(11,26,44,0.04)] outline-none transition hover:border-navy-300 focus:border-forest-500 focus:ring-4 focus:ring-forest-100 aria-[invalid=true]:border-red-400'
 
-export function BookingForm({ product }: { product: Product }) {
+interface BookingFormProps {
+  product: Product
+  /** Called with the chosen dates, or null while they are missing or invalid. */
+  onPeriodChange?: (period: { startDate: string; endDate: string } | null) => void
+}
+
+export function BookingForm({ product, onPeriodChange }: BookingFormProps) {
   const auth = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const today = localToday()
 
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
-  const [quantity, setQuantity] = useState(1)
+  // Filled in when a visitor returns from signing in with dates already chosen.
+  const [params] = useSearchParams()
+  const [startDate, setStartDate] = useState(params.get('start') ?? '')
+  const [endDate, setEndDate] = useState(params.get('end') ?? '')
+  const [quantity, setQuantity] = useState(() => {
+    const wanted = Number(params.get('quantity'))
+    return Number.isInteger(wanted) && wanted >= 1 && wanted <= Math.min(product.quantity, 100) ? wanted : 1
+  })
   const [notes, setNotes] = useState('')
   const [showNotes, setShowNotes] = useState(false)
   const [serverErrors, setServerErrors] = useState<Partial<Record<Field, string>>>({})
@@ -42,6 +53,10 @@ export function BookingForm({ product }: { product: Product }) {
   const periodErrors = validatePeriod(startDate, endDate, today)
   const periodValid = !periodErrors.startDate && !periodErrors.endDate
   const maxQuantity = Math.min(product.quantity, 100)
+
+  useEffect(() => {
+    onPeriodChange?.(periodValid ? { startDate, endDate } : null)
+  }, [onPeriodChange, periodValid, startDate, endDate])
 
   // Live availability from the API for the chosen dates.
   const availabilityKey = periodValid ? `${product.id}:${startDate}:${endDate}` : 'none'
@@ -276,7 +291,9 @@ export function BookingForm({ product }: { product: Product }) {
       ) : (
         <Link
           to="/login"
-          state={{ from: location.pathname }}
+          state={{
+            from: `${location.pathname}${periodValid ? toQueryString({ start: startDate, end: endDate, quantity }) : ''}`,
+          }}
           className="flex w-full items-center justify-center rounded-xl bg-navy-900 px-5 py-3 text-sm font-semibold text-sand-50 shadow-sm transition hover:bg-navy-800"
         >
           Sign in to book

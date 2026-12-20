@@ -202,7 +202,7 @@ export function BookingDetailsView({ booking, admin = false, onChange, onReload 
         title="Cancel this booking?"
         description={
           <>
-            Your reservation for <strong className="font-semibold text-navy-900">{booking.product.name}</strong>{' '}
+            {admin ? `${booking.customer.firstName} ${booking.customer.lastName}’s` : 'Your'} reservation for <strong className="font-semibold text-navy-900">{booking.product.name}</strong>{' '}
             ({formatDay(booking.startDate)} – {formatDay(booking.endDate)}) will be released. This can’t be undone.
           </>
         }

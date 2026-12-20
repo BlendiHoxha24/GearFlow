@@ -87,6 +87,7 @@ function ProductDetails({ product }: { product: Product }) {
   const auth = useAuth()
   const isAdmin = auth.status === 'authenticated' && auth.user.role === 'ADMIN'
   const [selected, setSelected] = useState(0)
+  const [period, setPeriod] = useState<{ startDate: string; endDate: string } | null>(null)
   const image = product.images[selected] ?? product.images[0]
   const subtitle = [product.brand, product.model].filter(Boolean).join(' · ')
 
@@ -157,11 +158,11 @@ function ProductDetails({ product }: { product: Product }) {
               : 'No deposit required'}
           </p>
           <div className="mt-6 border-t border-navy-100 pt-6">
-            <BookingForm product={product} />
+            <BookingForm product={product} onPeriodChange={setPeriod} />
           </div>
           {product.status === 'ACTIVE' && (
             <div className="mt-6 border-t border-navy-100 pt-6">
-              <AddToCart product={product} />
+              <AddToCart product={product} period={period} />
             </div>
           )}
           {isAdmin && (

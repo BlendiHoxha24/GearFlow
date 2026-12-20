@@ -23,6 +23,7 @@ import {
 import type { Category, Product, ProductImage } from '../../catalog/types'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { SelectField, TextAreaField } from '../../components/ui/FormControls'
 import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States'
 import { TextField } from '../../components/ui/TextField'
@@ -111,6 +112,7 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
   const [pending, setPending] = useState<PendingImage[]>([])
   const [imageErrors, setImageErrors] = useState<string[]>([])
   const [busyImageId, setBusyImageId] = useState<string>()
+  const [imageToRemove, setImageToRemove] = useState<string>()
 
   // Release local preview URLs when the form unmounts.
   const pendingRef = useRef(pending)
@@ -264,15 +266,27 @@ function ProductForm({ product, categories }: { product?: Product; categories: C
             pending={pending}
             onAddFiles={addFiles}
             onRemovePending={removePending}
-            onRemoveExisting={
-              product ? (imageId) => void imageAction(imageId, () => deleteProductImage(product.id, imageId)) : undefined
-            }
+            onRemoveExisting={product ? setImageToRemove : undefined}
             onMakePrimary={
               product ? (imageId) => void imageAction(imageId, () => setPrimaryProductImage(product.id, imageId)) : undefined
             }
             busyImageId={busyImageId}
             disabled={saving}
             pendingHint={isEdit ? 'New photos upload immediately.' : 'Photos upload when you create the product.'}
+          />
+          <ConfirmDialog
+            open={imageToRemove !== undefined}
+            title="Delete this photo?"
+            description="It is removed from the product right away. This can’t be undone."
+            confirmLabel="Delete photo"
+            busy={busyImageId !== undefined}
+            onConfirm={() => {
+              if (!product || !imageToRemove) return
+              void imageAction(imageToRemove, () => deleteProductImage(product.id, imageToRemove)).then(() =>
+                setImageToRemove(undefined),
+              )
+            }}
+            onClose={() => setImageToRemove(undefined)}
           />
           {imageErrors.length > 0 && (
             <Alert>

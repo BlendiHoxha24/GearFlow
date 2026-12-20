@@ -2,10 +2,17 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import type { Product } from '../../catalog/types'
 import { Button } from '../../components/ui/Button'
-import { addToCart, MAX_CART_ITEMS, MAX_ITEM_QUANTITY, useCart } from '../cart-store'
+import { addToCart, MAX_CART_ITEMS, MAX_ITEM_QUANTITY, setCartPeriod, useCart } from '../cart-store'
 
 /** "Deliver to my door": adds the product to the delivery cart. */
-export function AddToCart({ product }: { product: Product }) {
+export function AddToCart({
+  product,
+  period,
+}: {
+  product: Product
+  /** Dates chosen on the product page; used when the cart has no dates yet. */
+  period?: { startDate: string; endDate: string } | null
+}) {
   const cart = useCart()
   const [quantity, setQuantity] = useState(1)
   const [message, setMessage] = useState<string>()
@@ -25,6 +32,9 @@ export function AddToCart({ product }: { product: Product }) {
       },
       quantity,
     )
+    if (period && result !== 'full' && !cart.startDate && !cart.endDate) {
+      setCartPeriod(period.startDate, period.endDate)
+    }
     setMessage(
       result === 'full'
         ? `Your cart already holds ${MAX_CART_ITEMS} products. Check out or remove one first.`
