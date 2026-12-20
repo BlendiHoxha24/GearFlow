@@ -95,7 +95,7 @@ and a simulated PayPal. The live site was only read. **Nothing on this branch is
 | Requirement | Result | Evidence |
 | --- | --- | --- |
 | Unit tests | VERIFIED | Web 213/213, API 434/434 |
-| API end-to-end tests | VERIFIED | 49/49 (with a simulated database; the scripts above used a real one) |
+| API end-to-end tests | VERIFIED | 49/49. They run without a database, so they cover validation, access and errors; the scripts above used a real one |
 | Types, lint, production build | VERIFIED | No errors |
 | Browser journeys kept as automated tests | FAILED | They were run from temporary scripts and are not part of the repository |
 | Simulated PayPal, test payments | VERIFIED | Paid once, declined, cancelled, foreign and repeated captures |
