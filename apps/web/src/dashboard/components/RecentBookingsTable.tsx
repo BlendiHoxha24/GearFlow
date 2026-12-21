@@ -9,7 +9,7 @@ export function RecentBookingsTable({ items }: { items: RecentBooking[] }) {
   return (
     <div className="relative -mx-5 overflow-x-auto sm:-mx-6">
       <table className="w-full min-w-[720px] text-left text-sm">
-        <thead className="border-y border-navy-100 bg-sand-50 text-xs font-medium tracking-wide text-navy-500 uppercase">
+        <thead className="border-y border-navy-100 bg-sand-50 text-xs font-medium text-navy-500">
           <tr>
             <th scope="col" className="px-5 py-2.5 sm:px-6">Booking</th>
             <th scope="col" className="px-3 py-2.5">Customer</th>

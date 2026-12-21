@@ -117,7 +117,7 @@ export function AdminLayout() {
       <aside aria-label="Admin sidebar" className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-navy-950 px-4 py-6 lg:flex">
         <Link to="/admin" className="flex items-center gap-2 px-3" aria-label="GearFlow admin home">
           <Logo inverted />{' '}
-          <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-navy-200 uppercase">
+          <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-xs font-medium text-navy-200">
             Admin
           </span>
         </Link>

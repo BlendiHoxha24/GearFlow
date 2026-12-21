@@ -26,7 +26,7 @@ export function ProductCard({ product, priority = false }: { product: Product; p
       </div>
       <div className="flex flex-1 flex-col p-5">
         {subtitle && (
-          <p className="truncate text-xs font-medium tracking-wide text-forest-700 uppercase">
+          <p className="truncate text-xs font-medium text-navy-500">
             {subtitle}
           </p>
         )}

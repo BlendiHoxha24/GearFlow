@@ -102,7 +102,7 @@ function ProductDetails({ product }: { product: Product }) {
   ]
 
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
       {/* Gallery */}
       <div>
         <div className="aspect-[4/3] overflow-hidden rounded-3xl border border-navy-100 bg-sand-100">
@@ -135,11 +135,11 @@ function ProductDetails({ product }: { product: Product }) {
         )}
       </div>
 
-      {/* Info */}
-      <div>
+      {/* Info: next to the gallery and the details on wide screens, between them on phones */}
+      <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <div className="flex flex-wrap items-center gap-3">
           {subtitle && (
-            <p className="text-sm font-medium tracking-wide text-forest-700 uppercase">{subtitle}</p>
+            <p className="text-sm font-medium text-navy-500">{subtitle}</p>
           )}
           {product.status !== 'ACTIVE' && <StatusBadge status={product.status} />}
         </div>
@@ -176,8 +176,11 @@ function ProductDetails({ product }: { product: Product }) {
             </Link>
           )}
         </div>
+      </div>
 
-        <dl className="mt-8 divide-y divide-navy-100 border-y border-navy-100">
+      {/* Details */}
+      <div className="lg:col-start-1 lg:row-start-2">
+        <dl className="divide-y divide-navy-100 border-y border-navy-100">
           {specs.map(([label, value]) => (
             <div key={label} className="flex justify-between gap-4 py-3 text-sm">
               <dt className="text-navy-500">{label}</dt>

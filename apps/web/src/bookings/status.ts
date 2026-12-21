@@ -12,7 +12,7 @@ export const STATUS_LABELS: Record<BookingStatus, string> = {
 
 export const STATUS_DESCRIPTIONS: Record<BookingStatus, string> = {
   PENDING: 'Waiting for confirmation from the rental team.',
-  CONFIRMED: 'Confirmed. The equipment is reserved for you.',
+  CONFIRMED: 'Confirmed. The equipment is reserved for these dates.',
   ACTIVE: 'The equipment has been picked up.',
   COMPLETED: 'The equipment has been returned.',
   CANCELLED: 'This booking was cancelled.',

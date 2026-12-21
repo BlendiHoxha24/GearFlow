@@ -13,8 +13,8 @@ export function TopProductsList({ items, currency }: { items: TopProduct[]; curr
   return (
     <ol className="space-y-4">
       {items.map((item) => (
-        <li key={item.product.id} className="flex items-center gap-3">
-          <span className="w-6 shrink-0 text-right text-sm font-medium text-navy-400 tabular-nums">{item.rank}</span>
+        <li key={item.product.id} className="flex items-start gap-3">
+          <span className="w-6 shrink-0 pt-2.5 text-right text-sm font-medium text-navy-400 tabular-nums">{item.rank}</span>
           <ProductImage
             image={item.product.image ? { id: item.product.id, sortOrder: 0, ...item.product.image } : undefined}
             alt={item.product.name}
@@ -24,7 +24,7 @@ export function TopProductsList({ items, currency }: { items: TopProduct[]; curr
             <div className="flex items-baseline justify-between gap-3">
               <Link
                 to={`/admin/products/${item.product.id}/edit`}
-                className="truncate text-sm font-medium text-navy-900 hover:text-forest-700"
+                className="line-clamp-2 text-sm font-medium text-navy-900 hover:text-forest-700"
               >
                 {item.product.name}
               </Link>
@@ -43,7 +43,7 @@ export function TopProductsList({ items, currency }: { items: TopProduct[]; curr
             >
               <div className="h-full rounded-full bg-forest-500" style={{ width: `${(item.bookings / max) * 100}%` }} />
             </div>
-            <p className="mt-1 truncate text-xs text-navy-500">
+            <p className="mt-1 text-xs text-navy-500">
               {item.product.category} · {formatCount(item.units)} {item.units === 1 ? 'unit' : 'units'} ·{' '}
               {formatPrice(item.bookedValue, currency)} booked
               {item.product.status === 'INACTIVE' ? ' · inactive' : ''}

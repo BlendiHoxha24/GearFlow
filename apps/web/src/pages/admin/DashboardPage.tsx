@@ -1,5 +1,4 @@
 import { Link, useSearchParams } from 'react-router'
-import { useAuth } from '../../auth/useAuth'
 import { EmptyState, ErrorState, Skeleton } from '../../components/ui/States'
 import { BookingsStatusChart, BookingsStatusTable } from '../../dashboard/components/BookingsStatusChart'
 import { ChartCard } from '../../dashboard/components/ChartCard'
@@ -29,7 +28,6 @@ function pageParam(params: URLSearchParams, key: string): number {
 }
 
 export function DashboardPage() {
-  const auth = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const range = rangeFromParams(searchParams)
   const rangeKey = `${range.from}:${range.to}`
@@ -53,14 +51,12 @@ export function DashboardPage() {
     setSearchParams(next, { replace: true })
   }
 
-  const firstName = auth.status === 'authenticated' ? auth.user.firstName : ''
-
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-navy-900 sm:text-3xl">Dashboard</h1>
         <p className="mt-1 text-sm text-navy-500">
-          {firstName ? `Welcome back, ${firstName}. ` : ''}Live figures from your bookings and payments.
+          Live figures from your bookings and payments.
         </p>
       </div>
 

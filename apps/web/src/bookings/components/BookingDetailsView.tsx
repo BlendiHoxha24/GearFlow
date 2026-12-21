@@ -75,7 +75,7 @@ export function BookingDetailsView({ booking, admin = false, onChange, onReload 
           >
             <ProductImage image={booking.product.images[0]} alt={booking.product.name} className="size-16 shrink-0 rounded-lg" />
             <div className="min-w-0">
-              {subtitle && <p className="truncate text-xs font-medium tracking-wide text-forest-700 uppercase">{subtitle}</p>}
+              {subtitle && <p className="truncate text-xs font-medium text-navy-500">{subtitle}</p>}
               <p className="truncate font-semibold text-navy-900">{booking.product.name}</p>
             </div>
           </Link>

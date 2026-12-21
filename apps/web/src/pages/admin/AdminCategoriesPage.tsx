@@ -70,7 +70,7 @@ export function AdminCategoriesPage() {
         ) : (
           <div className="relative overflow-x-auto rounded-2xl border border-navy-100 bg-white shadow-[0_1px_2px_rgba(11,26,44,0.04)]">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-navy-100 bg-sand-50 text-xs font-medium tracking-wide text-navy-500 uppercase">
+              <thead className="border-b border-navy-100 bg-sand-50 text-xs font-medium text-navy-500">
                 <tr>
                   <th scope="col" className="px-4 py-3">Name</th>
                   <th scope="col" className="px-4 py-3">Slug</th>
