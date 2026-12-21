@@ -68,7 +68,7 @@ export function ImageManager({
                 <Spinner className="size-5 text-navy-700" />
               </div>
             )}
-            <figcaption className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-navy-950/70 to-transparent p-2 opacity-100 transition sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+            <figcaption className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-navy-950/70 to-transparent p-2 opacity-100 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
               {index > 0 && onMakePrimary && (
                 <button
                   type="button"
