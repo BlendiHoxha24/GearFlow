@@ -14,6 +14,7 @@ import { useApiQuery } from '../../hooks/useApiQuery'
 import { useClampedPage } from '../../hooks/useClampedPage'
 import { formatDateTime, formatDayRange } from '../../lib/dates'
 import { formatPrice } from '../../lib/format'
+import { responsiveTable as rt } from '../../components/ui/responsive-table'
 
 const PAGE_SIZE = 20
 const SORTS = [
@@ -89,9 +90,9 @@ export function AdminBookingsPage() {
           />
         ) : (
           <div className={bookings.loading ? 'opacity-60 transition-opacity' : ''} aria-busy={bookings.loading}>
-            <div className="relative overflow-x-auto rounded-2xl border border-navy-100 bg-white shadow-[0_1px_2px_rgba(11,26,44,0.04)]">
-              <table className="w-full min-w-[860px] text-left text-sm">
-                <thead className="border-b border-navy-100 bg-sand-50 text-xs font-medium tracking-wide text-navy-500 uppercase">
+            <div className={rt.wrap}>
+              <table className={`${rt.table} md:min-w-[860px]`}>
+                <thead className={rt.head}>
                   <tr>
                     <th scope="col" className="px-4 py-3">Booking</th>
                     <th scope="col" className="px-4 py-3">Customer</th>
@@ -101,10 +102,10 @@ export function AdminBookingsPage() {
                     <th scope="col" className="px-4 py-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-navy-50">
+                <tbody className={rt.body}>
                   {bookings.data.items.map((booking) => (
-                    <tr key={booking.id} className="transition hover:bg-sand-50/70">
-                      <td className="px-4 py-3">
+                    <tr key={booking.id} className={rt.row}>
+                      <td className={rt.cell}>
                         <Link
                           to={`/admin/bookings/${booking.id}`}
                           className="font-mono text-xs font-medium text-navy-900 hover:text-forest-700"
@@ -113,29 +114,29 @@ export function AdminBookingsPage() {
                         </Link>
                         <p className="text-xs text-navy-400">{formatDateTime(booking.createdAt)}</p>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className={rt.cell}>
                         <p className="font-medium text-navy-900">
                           {booking.customer.firstName} {booking.customer.lastName}
                         </p>
                         <p className="text-xs text-navy-500">{booking.customer.email}</p>
                       </td>
-                      <td className="max-w-56 px-4 py-3">
+                      <td className={`${rt.cell} md:max-w-56`}>
                         <p className="truncate text-navy-800">{booking.product.name}</p>
                         <p className="text-xs text-navy-500">
                           {booking.quantity} {booking.quantity === 1 ? 'unit' : 'units'}
                         </p>
                       </td>
-                      <td className="px-4 py-3 whitespace-nowrap text-navy-600">
+                      <td className={`${rt.cell} whitespace-nowrap text-navy-600`}>
                         {formatDayRange(booking.startDate, booking.endDate)}
                         <p className="text-xs text-navy-400">
                           {booking.days} {booking.days === 1 ? 'day' : 'days'}
                         </p>
                       </td>
-                      <td className="px-4 py-3 text-right font-medium text-navy-900 tabular-nums">
+                      <td className={`${rt.inline} text-right font-medium text-navy-900 tabular-nums`}>
                         {formatPrice(booking.totalAmount, booking.currency)}
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-col items-start gap-1">
+                      <td className={rt.inline}>
+                        <div className="flex flex-col items-start gap-1 max-md:flex-row max-md:flex-wrap">
                           <BookingStatusBadge status={booking.status} />
                           <PaymentStatusBadge status={booking.paymentStatus} />
                           {booking.paidWithTestPayment && <TestPaymentBadge />}

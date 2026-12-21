@@ -14,6 +14,7 @@ import { useApiQuery } from '../../hooks/useApiQuery'
 import { useClampedPage } from '../../hooks/useClampedPage'
 import { ApiError } from '../../lib/api'
 import { formatDate, formatPrice } from '../../lib/format'
+import { responsiveTable as rt } from '../../components/ui/responsive-table'
 
 const PAGE_SIZE = 20
 
@@ -124,9 +125,9 @@ export function AdminProductsPage() {
           />
         ) : (
           <div className={products.loading ? 'opacity-60 transition-opacity' : ''} aria-busy={products.loading}>
-            <div className="relative overflow-x-auto rounded-2xl border border-navy-100 bg-white shadow-[0_1px_2px_rgba(11,26,44,0.04)]">
-              <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="border-b border-navy-100 bg-sand-50 text-xs font-medium tracking-wide text-navy-500 uppercase">
+            <div className={rt.wrap}>
+              <table className={`${rt.table} md:min-w-[760px]`}>
+                <thead className={rt.head}>
                   <tr>
                     <th scope="col" className="px-4 py-3">Product</th>
                     <th scope="col" className="px-4 py-3">Category</th>
@@ -137,10 +138,10 @@ export function AdminProductsPage() {
                     <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-navy-50">
+                <tbody className={rt.body}>
                   {products.data.items.map((product) => (
-                    <tr key={product.id} className="transition hover:bg-sand-50/70">
-                      <td className="px-4 py-3">
+                    <tr key={product.id} className={rt.row}>
+                      <td className={rt.cell}>
                         <div className="flex items-center gap-3">
                           <ProductImage
                             image={product.images[0]}
@@ -160,14 +161,21 @@ export function AdminProductsPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-navy-600">{product.category.name}</td>
-                      <td className="px-4 py-3 text-right font-medium text-navy-900 tabular-nums">
+                      <td className={`${rt.cell} text-navy-600`}>{product.category.name}</td>
+                      <td className={`${rt.inline} text-right font-medium text-navy-900 tabular-nums`}>
                         {formatPrice(product.dailyRate, product.currency)}
+                        <span className="font-normal text-navy-500 md:hidden"> / day</span>
                       </td>
-                      <td className="px-4 py-3 text-right text-navy-600 tabular-nums">{product.quantity}</td>
-                      <td className="px-4 py-3"><StatusBadge status={product.status} /></td>
-                      <td className="px-4 py-3 text-navy-500">{formatDate(product.updatedAt)}</td>
-                      <td className="px-4 py-3">
+                      <td className={`${rt.inline} text-right text-navy-600 tabular-nums`}>
+                        {product.quantity}
+                        <span className="md:hidden"> {product.quantity === 1 ? 'unit' : 'units'}</span>
+                      </td>
+                      <td className={rt.inline}><StatusBadge status={product.status} /></td>
+                      <td className={`${rt.inline} text-navy-500`}>
+                        <span className="md:hidden">Updated </span>
+                        {formatDate(product.updatedAt)}
+                      </td>
+                      <td className={`${rt.inline} max-md:ml-auto`}>
                         <div className="flex justify-end gap-1">
                           <Link
                             to={`/admin/products/${product.id}/edit`}
