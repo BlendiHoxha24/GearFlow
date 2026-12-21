@@ -1,5 +1,5 @@
 import type { Paginated } from '../catalog/types'
-import { apiRequest, toQueryString } from '../lib/api'
+import { apiRequest, recordId, toQueryString } from '../lib/api'
 import type { CreateOrderResult, Payment, PaymentsConfig, PaymentStatus } from './types'
 
 export function getPaymentsConfig(signal?: AbortSignal) {
@@ -27,8 +27,8 @@ export function completeTestPayment(bookingId: string) {
   return apiRequest<Payment>('/payments/demo/complete', { method: 'POST', body: { bookingId } })
 }
 
-export function getPayment(paymentId: string, signal?: AbortSignal) {
-  return apiRequest<Payment>(`/payments/${encodeURIComponent(paymentId)}`, { signal })
+export async function getPayment(paymentId: string, signal?: AbortSignal) {
+  return apiRequest<Payment>(`/payments/${recordId(paymentId)}`, { signal })
 }
 
 export function listPayments(

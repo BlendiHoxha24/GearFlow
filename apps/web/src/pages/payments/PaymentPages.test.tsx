@@ -5,7 +5,7 @@ import { PaymentHistoryPage } from './PaymentHistoryPage'
 import { PaymentSuccessPage } from './PaymentPages'
 
 const payment = (status: string) => ({
-  id: 'pay-1',
+  id: '0193b0a0-0000-7000-8000-000000000001',
   status,
   provider: 'PAYPAL',
   amount: '153.00',
@@ -31,7 +31,7 @@ const payment = (status: string) => ({
 
 const testPayment = () => ({
   ...payment('COMPLETED'),
-  id: 'pay-demo',
+  id: '0193b0a0-0000-7000-8000-0000000000de',
   provider: 'DEMO',
   testPayment: true,
   providerOrderId: null,
@@ -47,9 +47,9 @@ describe('payment pages', () => {
   })
 
   it('confirms a completed payment using the status from the API', async () => {
-    mockFetch({ 'GET /api/v1/payments/pay-1': () => json(200, payment('COMPLETED')) })
+    mockFetch({ 'GET /api/v1/payments/0193b0a0-0000-7000-8000-000000000001': () => json(200, payment('COMPLETED')) })
     renderWithAuth([{ path: '/payments/:id/success', element: <PaymentSuccessPage /> }], auth, [
-      '/payments/pay-1/success',
+      '/payments/0193b0a0-0000-7000-8000-000000000001/success',
     ])
 
     expect(await screen.findByText('Payment successful')).toBeInTheDocument()
@@ -57,9 +57,9 @@ describe('payment pages', () => {
   })
 
   it('does not claim success for a payment that was not completed', async () => {
-    mockFetch({ 'GET /api/v1/payments/pay-1': () => json(200, payment('CANCELLED')) })
+    mockFetch({ 'GET /api/v1/payments/0193b0a0-0000-7000-8000-000000000001': () => json(200, payment('CANCELLED')) })
     renderWithAuth([{ path: '/payments/:id/success', element: <PaymentSuccessPage /> }], auth, [
-      '/payments/pay-1/success',
+      '/payments/0193b0a0-0000-7000-8000-000000000001/success',
     ])
 
     expect(await screen.findByText('Payment not completed')).toBeInTheDocument()
@@ -67,9 +67,9 @@ describe('payment pages', () => {
   })
 
   it('labels a simulated test payment everywhere on the success page', async () => {
-    mockFetch({ 'GET /api/v1/payments/pay-demo': () => json(200, testPayment()) })
+    mockFetch({ 'GET /api/v1/payments/0193b0a0-0000-7000-8000-0000000000de': () => json(200, testPayment()) })
     renderWithAuth([{ path: '/payments/:id/success', element: <PaymentSuccessPage /> }], auth, [
-      '/payments/pay-demo/success',
+      '/payments/0193b0a0-0000-7000-8000-0000000000de/success',
     ])
 
     expect(await screen.findByText('Test payment successful')).toBeInTheDocument()
@@ -95,18 +95,27 @@ describe('payment pages', () => {
   })
 
   it('shows not found for payments the user cannot access', async () => {
-    mockFetch({ 'GET /api/v1/payments/pay-1': () => json(404, { message: 'Payment not found' }) })
+    mockFetch({ 'GET /api/v1/payments/0193b0a0-0000-7000-8000-000000000001': () => json(404, { message: 'Payment not found' }) })
     renderWithAuth([{ path: '/payments/:id/success', element: <PaymentSuccessPage /> }], auth, [
-      '/payments/pay-1/success',
+      '/payments/0193b0a0-0000-7000-8000-000000000001/success',
     ])
     expect(await screen.findByText('Payment not found')).toBeInTheDocument()
+  })
+
+  it('shows not found for a malformed payment address without asking the server', async () => {
+    const fetchMock = mockFetch({})
+    renderWithAuth([{ path: '/payments/:id/success', element: <PaymentSuccessPage /> }], auth, [
+      '/payments/not-an-id/success',
+    ])
+    expect(await screen.findByText('Payment not found')).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining('not-an-id'), expect.anything())
   })
 
   it('lists payment history', async () => {
     mockFetch({
       'GET /api/v1/payments': () =>
         json(200, {
-          items: [payment('COMPLETED'), { ...payment('FAILED'), id: 'pay-2' }],
+          items: [payment('COMPLETED'), { ...payment('FAILED'), id: '0193b0a0-0000-7000-8000-000000000002' }],
           meta: { page: 1, pageSize: 10, total: 2, totalPages: 1 },
         }),
     })

@@ -1,4 +1,4 @@
-import { ApiError, apiRequest } from './api'
+import { ApiError, apiRequest, recordId } from './api'
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), {
@@ -128,4 +128,16 @@ it('does not retry errors returned by the API itself (JSON), e.g. database unava
   await expect(apiRequest('/products')).rejects.toMatchObject({ status: 503 })
   expect(fetchMock).toHaveBeenCalledTimes(1)
   vi.unstubAllGlobals()
+})
+
+describe('recordId', () => {
+  it('accepts record ids', () => {
+    expect(recordId('01A298C7-73bb-7079-8fe6-9126fd6716c8')).toBe('01A298C7-73bb-7079-8fe6-9126fd6716c8')
+  })
+
+  it('treats a malformed id as not found', () => {
+    for (const bad of ['not-an-id', '01a298c7-73bb-7079-8fe6', '../admin', '']) {
+      expect(() => recordId(bad)).toThrow(expect.objectContaining({ status: 404 }))
+    }
+  })
 })

@@ -1,5 +1,5 @@
 import type { Paginated } from '../catalog/types'
-import { apiRequest, toQueryString } from '../lib/api'
+import { apiRequest, recordId, toQueryString } from '../lib/api'
 import type {
   CartRequest,
   CreateOrderRequest,
@@ -29,12 +29,12 @@ export function listOrders(query: OrderQuery, signal?: AbortSignal) {
   return apiRequest<Paginated<Order>>(`/orders${toQueryString({ ...query })}`, { signal })
 }
 
-export function getOrder(id: string, signal?: AbortSignal) {
-  return apiRequest<Order>(`/orders/${encodeURIComponent(id)}`, { signal })
+export async function getOrder(id: string, signal?: AbortSignal) {
+  return apiRequest<Order>(`/orders/${recordId(id)}`, { signal })
 }
 
-export function updateOrderStatus(id: string, status: OrderStatus) {
-  return apiRequest<Order>(`/orders/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status } })
+export async function updateOrderStatus(id: string, status: OrderStatus) {
+  return apiRequest<Order>(`/orders/${recordId(id)}/status`, { method: 'PATCH', body: { status } })
 }
 
 export function getDeliverySettings(signal?: AbortSignal) {

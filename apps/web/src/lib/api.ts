@@ -45,6 +45,18 @@ const FALLBACK_MESSAGES: Record<number, string> = {
   503: 'The service is temporarily unavailable. Please try again later.',
 }
 
+const RECORD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * A record id for a request path. An address with a malformed id (a mistyped or
+ * cut-off link) is treated as "not found" without asking the server, which would
+ * answer with a technical validation message.
+ */
+export function recordId(value: string): string {
+  if (!RECORD_ID.test(value)) throw new ApiError(FALLBACK_MESSAGES[404], 404)
+  return encodeURIComponent(value)
+}
+
 type JsonBody = Record<string, unknown>
 
 export type QueryParams = Record<string, string | number | undefined | null>
