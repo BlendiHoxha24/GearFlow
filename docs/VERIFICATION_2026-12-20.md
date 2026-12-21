@@ -105,3 +105,18 @@ later the same day for the second round: database checks, security headers, more
 | Three independent passes | VERIFIED | Code and database; interface and endpoints; full repeat on the final build |
 | Live site running this code | NOT TESTED | Needs a deployment |
 | Staff role, user management, business profile, reports | Not in the product | |
+
+## Website pass, 21 December 2026
+
+Run on a fresh local copy with demo data, against the production build served with the
+`netlify.toml` headers. Nothing was deployed.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| Every route at 16 widths, 320–2560 px | VERIFIED | 26 routes, 416 views: no overflow, broken image, missing heading or console error; axe at 390 and 1280 px: 0 findings |
+| Journeys in Chromium, Firefox and WebKit, plus iPhone, iPad, Pixel and Galaxy Tab emulation | VERIFIED | 15 of 15 steps in each of 7 profiles: register, book, test payment, cancel, delivery order, sign out, admin confirm, order lifecycle, category and product create/delete, photo add/replace/delete, delivery settings, dashboard, navigation |
+| Duplicate API requests | VERIFIED | 17 pages, 1–5 requests each, none repeated |
+| Fixed: malformed record address | VERIFIED | Showed the server's "Validation failed (uuid is expected)"; now the normal not-found view, without a request |
+| Fixed: photo buttons on tablets | VERIFIED | Remove and cover buttons only appeared on hover from 640 px up, so touch tablets couldn't use them |
+| Fixed: admin tables on phones | VERIFIED | Bookings, orders and products scrolled sideways; now one card per row below 768 px |
+| Design polish | VERIFIED | Product details sit under the photo on wide screens; uppercase labels and the dashboard greeting removed; long names in "Most rented equipment" wrap |
